@@ -131,6 +131,8 @@ export function parsePrice(raw) {
   const s = clean(raw);
   if (!s) return { value: null, text: null };
   if (/gr[aá]tis|gratuit|free/i.test(s)) return { value: 0, text: null };
+  // Preço ainda não definido («X€», «TBA», «a confirmar», «por anunciar»): o site mostra «A confirmar».
+  if (/^(x+\s*(€|eur|euros?)?|\?+\s*€?|tba|tbd|a confirmar|por (anunciar|confirmar|definir)|a definir)$/i.test(s)) return { value: null, text: null };
   const m = s.match(/^(\d+(?:[.,]\d{1,2})?)\s*(€|eur|euros?)?$/i);
   if (m) return { value: Number(m[1].replace(',', '.')), text: null };
   return { value: null, text: s }; // ex.: "20 € / 25 € no dia" — mostra-se tal como está

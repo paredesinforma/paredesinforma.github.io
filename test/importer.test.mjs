@@ -318,6 +318,20 @@ test('listas RCQ: diferenças com o calendário (loja, falta, sobra, dados) e ig
   assert.match(rcqCheckMarkdown(null), /Não foi possível ler as listas/);
 });
 
+test('listas RCQ: «X€» é preço por anunciar (lista e calendário)', () => {
+  for (const raw of ['X€', 'X €', 'x', 'TBA', 'A confirmar', 'Por anunciar'])
+    assert.deepEqual(parsePrice(raw), { value: null, text: null }, raw);
+  const t = 'Season 26/27 Round 3 STANDARD\n13 DEZEMBRO (Domingo)\nVersus Gamecenter (Lisboa) - Standard X€ \nCheck-in: 10h00-10h30\nJudge: TBA\n';
+  const ann = parseAnnouncements(t, { round: 'R3' });
+  assert.equal(ann.length, 1);
+  assert.equal(ann[0].price, null);
+  assert.equal(ann[0].store, 'Versus Gamecenter');
+  const ev = (o) => ({ typeKey: 'rcq', scope: 'portugal', set: null, vagas: null, ligacao: null, juiz: null, ...o });
+  const r = compareWithCalendar(ann, [ev({ dateStart: '2026-12-13', loja: 'Versus Gamecenter', localidade: 'Lisboa', formato: 'Standard', preco: null, checkin: '10:00–10:30', ronda: 'R3' })], '2026-12-01');
+  assert.equal(r.ok, 1, 'sem preço na lista não é diferença');
+  assert.deepEqual(r.problems, []);
+});
+
 test('listas RCQ: a chave da loja é a mesma do site (app.js)', async () => {
   const { readFile } = await import('node:fs/promises');
   const app = await readFile(new URL('../site/assets/app.js', import.meta.url), 'utf8');

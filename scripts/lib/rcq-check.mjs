@@ -40,9 +40,10 @@ export function parseAnnouncements(text, { round = null, season = null } = {}) {
       cur = null;
       continue;
     }
-    const ev = line.match(/^(.+?)\s+[-–]\s+(.+?)\s*(\d+(?:[.,]\d+)?)\s*€\s*(?:\((\d+)\s*vagas?\))?\s*$/i);
+    // Preço em número ou «X€» (preço ainda por anunciar).
+    const ev = line.match(/^(.+?)\s+[-–]\s+(.+?)\s*(\d+(?:[.,]\d+)?|X)\s*€\s*(?:\((\d+)\s*vagas?\))?\s*$/i);
     if (ev && date) {
-      cur = { date, ...splitStore(ev[1]), format: ev[2].trim(), price: Number(ev[3].replace(',', '.')), vagas: ev[4] ? Number(ev[4]) : null, checkin: null, judge: null, link: null, round };
+      cur = { date, ...splitStore(ev[1]), format: ev[2].trim(), price: /^x$/i.test(ev[3]) ? null : Number(ev[3].replace(',', '.')), vagas: ev[4] ? Number(ev[4]) : null, checkin: null, judge: null, link: null, round };
       out.push(cur);
       continue;
     }
@@ -76,13 +77,13 @@ export function compareWithCalendar(announcements, events, today) {
     if (!e) {
       // Mesmo dia, mas loja/localidade diferentes (ex.: Templar Games de Tomar vs Templars Arena de Rio de Mouro).
       const sameDay = cal.filter(x => !used.has(x) && x.dateStart === a.date && fmtKey(x.formato) === fmtKey(a.format.split(' ')[0])
-        && (x.preco == null || x.preco === a.price) && (!a.checkin || !x.checkin || x.checkin === a.checkin));
+        && (x.preco == null || a.price == null || x.preco === a.price) && (!a.checkin || !x.checkin || x.checkin === a.checkin));
       if (sameDay.length === 1) {
         e = sameDay[0];
         storeMismatch = true;
         problems.push({ kind: 'loja', date: a.date, store: label(a), message: `no calendário está «${e.loja || '?'}${e.localidade ? ', ' + e.localidade : ''}»; na lista é «${label(a)}».` });
       } else {
-        problems.push({ kind: 'falta', date: a.date, store: label(a), message: `está na lista (${a.format}, ${a.price} €) mas não no calendário.` });
+        problems.push({ kind: 'falta', date: a.date, store: label(a), message: `está na lista (${a.format}, ${a.price == null ? 'preço por anunciar' : a.price + ' €'}) mas não no calendário.` });
         continue;
       }
     }
@@ -90,7 +91,7 @@ export function compareWithCalendar(announcements, events, today) {
     const diffs = [];
     const fmtCal = [e.formato, e.set].filter(Boolean).join(' ');
     if (fmtKey(fmtCal) !== fmtKey(a.format)) diffs.push(`formato: calendário «${fmtCal || 'vazio'}», lista «${a.format}»`);
-    if (e.preco !== a.price) diffs.push(`preço: calendário ${e.preco == null ? 'vazio' : e.preco + ' €'}, lista ${a.price} €`);
+    if (a.price != null && e.preco !== a.price) diffs.push(`preço: calendário ${e.preco == null ? 'vazio' : e.preco + ' €'}, lista ${a.price} €`);
     if (a.checkin && e.checkin !== a.checkin) diffs.push(`check-in: calendário ${e.checkin || 'vazio'}, lista ${a.checkin}`);
     if (a.judge && plain(e.juiz || '') !== plain(a.judge)) diffs.push(`juiz: calendário ${e.juiz || 'a confirmar'}, lista ${a.judge}`);
     if (a.link && !e.ligacao) diffs.push(`ligação em falta no calendário (lista: ${a.link})`);

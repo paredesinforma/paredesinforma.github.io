@@ -956,15 +956,29 @@ test('28. detalhe compacto: sem informação repetida; calendário num menu; ac�
   }
 });
 
-test('29. etiqueta «Novo» nos torneios acrescentados nos últimos 7 dias', { skip }, async () => {
+test('29. etiqueta «Novo»: acrescentado há 3 dias no máximo e desde a última visita', { skip }, async () => {
   const page = await open({ width: 1280 });
   const r = await page.eval(`(() => {
-    const rows = [...document.querySelectorAll('.event-row')];
-    const pill = id => !!rows.find(x => x.dataset.id === events.find(e => e.title.includes(id))?.id)?.querySelector('.new-pill');
-    return { novos: document.querySelectorAll('.event-row .new-pill').length, centro: pill('Loja Exemplo Centro'), antigo: events.filter(e => e.criado && e.criado < '2026-11-16').every(e => !rows.find(x => x.dataset.id === e.id)?.querySelector('.new-pill')) };
+    const check = () => {
+      const rows = [...document.querySelectorAll('.event-row')];
+      const pill = id => !!rows.find(x => x.dataset.id === events.find(e => e.title.includes(id))?.id)?.querySelector('.new-pill');
+      return { novos: document.querySelectorAll('.event-row .new-pill').length, centro: pill('Loja Exemplo Centro'),
+        antigo: events.filter(e => e.criado && e.criado < '2026-11-20').every(e => !rows.find(x => x.dataset.id === e.id)?.querySelector('.new-pill')) };
+    };
+    today = '2026-11-23'; novoDesde = null; renderEvents();
+    const primeira = check();
+    novoDesde = Date.parse('2026-11-21T08:00:00Z'); renderEvents();
+    const depois = check();
+    today = '2026-11-24'; novoDesde = null; renderEvents();
+    const quatroDias = check();
+    today = '2026-11-23'; novoDesde = null; renderEvents();
+    return { primeira, depois, quatroDias, guardado: !!localStorage.getItem('torneios-portugal-ultima-visita') };
   })()`);
-  assert.ok(r.novos >= 1 && r.centro, JSON.stringify(r));
-  assert.ok(r.antigo, 'criado há mais de 7 dias não tem etiqueta');
+  assert.ok(r.primeira.novos >= 1 && r.primeira.centro, JSON.stringify(r));
+  assert.ok(r.primeira.antigo, 'criado há mais de 3 dias não tem etiqueta');
+  assert.ok(!r.depois.centro && r.depois.novos === 0, 'visto numa visita depois de ser criado: sem etiqueta');
+  assert.ok(!r.quatroDias.centro, 'criado há 4 dias: sem etiqueta');
+  assert.ok(r.guardado, 'data da visita guardada no browser');
   assert.deepEqual(page.errors, []);
   await page.close();
 });

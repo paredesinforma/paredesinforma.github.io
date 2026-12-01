@@ -430,10 +430,24 @@ function typePillHtml(e) {
   return `<span class="type-pill"${title}>${esc(typeLabel(e))}${extra ? ' · ' + extra : ''}</span>`;
 }
 
-// «Novo»: acrescentado ao calendário nos últimos 7 dias (só torneios que ainda vão acontecer).
-const NEW_DAYS = 7;
-const isNew = e => !!e.criado && !isInfo(e) && !isPastEvent(e) && e.criado <= today && (asDate(today) - asDate(e.criado)) / 864e5 <= NEW_DAYS;
-const newPill = e => (isNew(e) ? ' <span class="new-pill" title="Acrescentado nos últimos 7 dias">Novo</span>' : '');
+// «Novo»: acrescentado ao calendário desde a última visita, e no máximo há 3 dias (só torneios que ainda vão acontecer).
+// A data da visita anterior fica guardada no próprio browser; dentro da mesma sessão não muda (recarregar não apaga as etiquetas).
+const NEW_DAYS = 3;
+let novoDesde = (() => {
+  try {
+    let prev = sessionStorage.getItem('torneios-portugal-novo-desde');
+    if (prev === null) {
+      prev = localStorage.getItem('torneios-portugal-ultima-visita') || '';
+      sessionStorage.setItem('torneios-portugal-novo-desde', prev);
+      localStorage.setItem('torneios-portugal-ultima-visita', new Date().toISOString());
+    }
+    return prev ? Date.parse(prev) || null : null;
+  } catch (e) { return null; }
+})();
+const createdAt = e => (e.criadoEm ? Date.parse(e.criadoEm) : asDate(e.criado).getTime());
+const isNew = e => !!e.criado && !isInfo(e) && !isPastEvent(e) && e.criado <= today && (asDate(today) - asDate(e.criado)) / 864e5 <= NEW_DAYS
+  && (novoDesde == null || !(createdAt(e) <= novoDesde));
+const newPill = e => (isNew(e) ? ' <span class="new-pill" title="Acrescentado desde a tua última visita">Novo</span>' : '');
 
 // RCQ sem destino ainda anunciado (ex.: Round 3): diz-se que o RC está por anunciar, em vez de não dizer nada.
 const qualifiesFor = e => e.qualifica || (e.typeKey === 'rcq' && !isPastEvent(e) ? 'Regional Championship a anunciar' : '');

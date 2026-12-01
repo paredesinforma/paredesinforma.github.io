@@ -318,11 +318,15 @@ export function normalizeEvent(raw) {
   // Data em que o evento foi criado no calendário (só o dia), para a etiqueta «Novo» no site.
   const cr = String(raw.created || '').match(/^(\d{4})-?(\d{2})-?(\d{2})/);
   const criado = cr ? `${cr[1]}-${cr[2]}-${cr[3]}` : null;
+  // Momento exacto (UTC), para o «Novo desde a última visita».
+  const crt = String(raw.created || '').match(/^(\d{4})-?(\d{2})-?(\d{2})T(\d{2}):?(\d{2}):?(\d{2})/);
+  const criadoEm = crt ? `${crt[1]}-${crt[2]}-${crt[3]}T${crt[4]}:${crt[5]}:${crt[6]}Z` : null;
 
   return {
     id: raw.id,
     title: (raw.summary || '').trim(),
     criado,
+    criadoEm,
     status: raw.status || 'confirmed',
     ...dates,
     tipo: type.label,

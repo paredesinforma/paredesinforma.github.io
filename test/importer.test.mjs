@@ -20,6 +20,14 @@ test('ICS: hora de Lisboa no Verão e no Inverno, linhas dobradas e escapes', ()
   assert.equal(winter.timeStart, '10:00'); // UTC+0
 });
 
+test('ICS: data de criação do evento (dia e momento exacto, para o «Novo»)', () => {
+  const { events } = parseIcs(ics('UID:n1\r\nDTSTART;TZID=Europe/Lisbon:20261219T093000\r\nCREATED:20261201T105208Z\r\nSUMMARY:RCQ Standard - ZukaCards'));
+  const e = normalizeEvent(events[0]);
+  assert.equal(e.criado, '2026-12-01');
+  assert.equal(e.criadoEm, '2026-12-01T10:52:08Z');
+  assert.equal(normalizeEvent({ ...events[0], created: null }).criadoEm, null);
+});
+
 test('ICS: dia inteiro com fim exclusivo e alarmes ignorados', () => {
   const { events } = parseIcs(ics('UID:x\r\nDTSTART;VALUE=DATE:20271203\r\nDTEND;VALUE=DATE:20271206\r\nSUMMARY:Worlds\r\nBEGIN:VALARM\r\nDESCRIPTION:alarme\r\nEND:VALARM'));
   const e = normalizeEvent(events[0]);

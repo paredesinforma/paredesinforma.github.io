@@ -989,6 +989,9 @@ test('30. vencedores: estatísticas dos RCQs e escolha da round', { skip }, asyn
   const st = () => page.eval(`({ chips: [...document.querySelectorAll('#win-rounds .quick')].map(b => [b.firstChild.textContent.trim(), b.getAttribute('aria-pressed')]), rcqs: document.querySelector('.stat-tile b')?.firstChild.textContent || null, rows: document.querySelectorAll('#results .result').length, empty: document.querySelector('.win-empty')?.textContent || '' })`);
   let s = await st();
   assert.deepEqual(s.chips.map(c => c[0]), ['Todas', 'Round 1', 'Round 2', 'Round 3']);
+  assert.equal(s.chips.find(c => c[1] === 'true')[0], 'Round 2', 'abre na round a decorrer (23/11 → Round 2)');
+  await page.eval(`[...document.querySelectorAll('#win-rounds .quick')].find(b => b.dataset.round === '').click()`);
+  s = await st();
   assert.equal(Number(s.rcqs), s.rows, 'nº de RCQs = linhas da lista');
   assert.match(await page.eval(`document.getElementById('win-dest').textContent`), /Round 1 → RC .+ · Round 2 → RC /, 'destino de cada round em «Todas»');
   const total = s.rows;
@@ -1004,7 +1007,8 @@ test('30. vencedores: estatísticas dos RCQs e escolha da round', { skip }, asyn
   const r1 = await st();
   assert.equal(r1.rows, await page.eval(`winners.filter(r => r.round === 'R1' && r.season === winSeason).length`), 'Round 1: resultados da R1');
   assert.equal(r1.rows + r2.rows + r3, total, 'as rounds somam o total');
-  assert.ok(await page.eval(`[...document.querySelectorAll('.stat-bars li')].length > 0`));
+  assert.ok(await page.eval(`[...document.querySelectorAll('.meta-list li')].length > 0`));
+  assert.equal(await page.eval(`[...document.querySelectorAll('.stat-box h3')].some(h => h.textContent.startsWith('Lojas'))`), false, 'sem caixa das lojas');
   // Numa round ninguém repete (quem ganha fica apurado): sem caixa de repetidos.
   assert.equal(await page.eval(`document.querySelector('.stat-list')`), null, 'numa round não há caixa de repetidos');
   await page.eval(`[...document.querySelectorAll('#win-rounds .quick')].find(b => b.dataset.round === '').click()`);
@@ -1076,9 +1080,38 @@ test('34. lote 1: vencedores do mais recente para o mais antigo e arquétipos po
   const seasons = await page.eval(`[...document.querySelectorAll('#win-seasons .quick')].map(b => b.textContent)`);
   if (seasons.includes('2024/25')) {
     await page.eval(`[...document.querySelectorAll('#win-seasons .quick')].find(b => b.textContent === '2024/25').click()`);
-    const heads = await page.eval(`[...document.querySelectorAll('.stat-box h3')].map(h => h.textContent).filter(t => t.startsWith('Arquétipos'))`);
-    assert.deepEqual(heads, ['Arquétipos vencedores Pioneer', 'Arquétipos vencedores Modern', 'Arquétipos vencedores Standard']);
+    const heads = await page.eval(`[...document.querySelectorAll('.meta-box h3 small')].map(h => h.textContent.split(' · ')[0])`);
+    assert.deepEqual(heads, ['Pioneer', 'Modern', 'Standard']);
   }
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('34b. vencedores: resumo da round (comparação, maior/menor, meta e gráfico)', { skip }, async () => {
+  const page = await open({ width: 1280, hash: '#winners' });
+  await page.waitFor(`document.querySelector('.stat-tile')`);
+  await page.eval(`(() => { winSeason = '2026/27'; winRound = 'R1'; renderWinners(); })()`);
+  const r = await page.eval(`(() => {
+    const tiles = [...document.querySelectorAll('.stat-tile')].map(t => t.textContent.replace(/\\s+/g, ' ').trim());
+    const bar = document.querySelector('.bc-bar.max'); bar.click();
+    return { tiles, up: document.querySelectorAll('.stat-tile .delta.up').length, bars: document.querySelectorAll('.chart-box .bc-bar').length,
+      rcqs: winners.filter(w => w.season === '2026/27' && w.round === 'R1' && w.players).length,
+      tip: document.querySelector('.bc-tip').textContent,
+      segs: (document.querySelector('.meta-donut').style.background.match(/var\\(--m\\d\\)/g) || []).length, others: document.querySelectorAll('.meta-others li').length };
+  })()`);
+  assert.ok(r.tiles[0].startsWith('41 RCQs') && /▲ 20,6% \(\+7\)/.test(r.tiles[0]), r.tiles[0]);
+  assert.ok(/22,4/.test(r.tiles[1]) && /▲ 19,0% \(\+3,6\)/.test(r.tiles[1]), r.tiles[1]);
+  assert.ok(/46 jogadores.*Versus Gamecenter/.test(r.tiles[2]) && /8 jogadores.*Mulligan Quarteira/.test(r.tiles[3]), r.tiles.join(' | '));
+  assert.equal(r.up, 2);
+  assert.equal(r.bars, r.rcqs, 'uma barra por RCQ');
+  assert.match(r.tip, /11 abr · Versus Gamecenter.*46 jogadores/);
+  assert.equal(r.segs, 8, '7 decks com 2+ vitórias + Outros');
+  assert.equal(r.others, 12);
+  // Várias rounds: evolução round a round, sem comparação nem resumo.
+  await page.eval(`(() => { winRound = ''; renderWinners(); })()`);
+  const all = await page.eval(`({ charts: [...document.querySelectorAll('.chart-box h3')].map(h => h.textContent), delta: document.querySelectorAll('.delta').length, })`);
+  assert.deepEqual(all.charts, ['RCQs por round', 'Média de jogadores por round']);
+  assert.equal(all.delta, 0);
   assert.deepEqual(page.errors, []);
   await page.close();
 });
@@ -1196,13 +1229,27 @@ test('38. lote 3: ranking «Desde 2023», página de jogador, «Como qualificar�
   await page.close();
 });
 
+test('31b. vencedores: abre na round a decorrer ou na última que terminou', { skip }, async () => {
+  const page = await open({ width: 1280, hash: '#winners' });
+  await page.waitFor(`document.querySelector('.stat-tile')`);
+  const at = d => page.eval(`(() => { today = '${d}'; winSeason = null; winRound = ''; renderWinners(); return winSeason + ' ' + (winRound || 'Todas'); })()`);
+  assert.equal(await at('2026-11-23'), '2026/27 R2', 'a decorrer');
+  assert.equal(await at('2026-12-01'), '2026/27 R2', 'entre rounds: a última que terminou');
+  assert.equal(await at('2026-12-15'), '2026/27 R3', 'nova round a decorrer');
+  assert.equal(await at('2027-03-20'), '2026/27 R3', 'depois da última round da época');
+  assert.equal(await at('2026-05-01'), '2026/27 R1');
+  await at('2026-11-23');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('31. vencedores: a mesma round de épocas diferentes não se mistura', { skip }, async () => {
   const page = await open({ width: 1280, hash: '#winners' });
   await page.waitFor(`document.querySelector('.stat-tile')`);
   const r1 = await page.eval(`winners.filter(r => r.round === 'R1' && r.season === '2026/27').length`);
   const before = await page.eval(`[...document.querySelectorAll('#win-seasons .quick')].map(b => b.textContent)`);
   assert.deepEqual([before[0], before.at(-1)], ['Desde 2023', '2026/27']);
-  await page.eval(`winners.push({ date: '2027-04-17', store: 'Arena Porto', city: 'Porto', name: 'Teste Futuro', deck: 'Deck', players: 20, format: 'Modern', round: 'R1', season: '2027/28' }); winRounds.push({ season: '2027/28', round: 'R1' }, { season: '2027/28', round: 'R2' }); winSeason = null; winRound = ''; renderWinners();`);
+  await page.eval(`winners.push({ date: '2027-04-17', store: 'Arena Porto', city: 'Porto', name: 'Teste Futuro', deck: 'Deck', players: 20, format: 'Modern', round: 'R1', season: '2027/28' }); winRounds.push({ season: '2027/28', round: 'R1' }, { season: '2027/28', round: 'R2' }); today = '2027-04-20'; winSeason = null; winRound = ''; renderWinners(); winRound = ''; renderWinners();`);
   const st = () => page.eval(`({ seasons: [...document.querySelectorAll('#win-seasons .quick')].map(b => [b.textContent, b.getAttribute('aria-pressed')]), rounds: [...document.querySelectorAll('#win-rounds .quick')].map(b => b.firstChild.textContent.trim()), title: document.querySelector('#winners-title').textContent, rows: document.querySelectorAll('#results .result').length })`);
   let s = await st();
   assert.deepEqual([s.seasons[0], ...s.seasons.slice(-2)], [['Desde 2023', 'false'], ['2026/27', 'false'], ['2027/28', 'true']], 'abre na época mais recente com vencedores');
@@ -1214,6 +1261,7 @@ test('31. vencedores: a mesma round de épocas diferentes não se mistura', { sk
   s = await st();
   assert.equal(s.title, 'RCQ · Época 2026/27');
   assert.equal(s.rows, r1, 'Round 1 de 2026/27 sem o resultado de 2027/28');
+  await page.eval(`today = '2026-11-23'`);
   assert.deepEqual(page.errors, []);
   await page.close();
 });

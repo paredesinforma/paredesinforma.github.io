@@ -1247,6 +1247,14 @@ const rcText = (season, round) => rcOf(season, round) || 'RC a anunciar';
 function renderWinners() {
   const seasons = [...new Set([...winRounds.map(seasonOf), ...winners.map(seasonOf)])].sort();
   // Por defeito: a época mais recente que já tem vencedores (senão, a mais recente das listas).
+  // Ao abrir: a round a decorrer hoje; entre rounds, a última que terminou (datas das rounds em config/site.json).
+  if (winSeason === null) {
+    const rcq = milestones.filter(m => m.circuit === 'RCQ' && m.ronda && m.start && m.end
+      && winRounds.some(x => x.round === m.ronda && seasonOf(x) === (m.season || '')));
+    const cur = rcq.find(m => m.start <= today && today <= m.end)
+      || rcq.filter(m => m.end < today).sort((a, b) => a.end.localeCompare(b.end)).at(-1);
+    if (cur) { winSeason = cur.season || ''; winRound = cur.ronda; }
+  }
   if (winSeason === null || (winSeason !== '*' && !seasons.includes(winSeason))) {
     const withResults = seasons.filter(se => winners.some(r => seasonOf(r) === se));
     winSeason = (withResults.length ? withResults : seasons).at(-1) ?? '';
@@ -1287,12 +1295,78 @@ document.getElementById('winners').addEventListener('click', ev => {
 });
 
 /* ---------- Estatísticas dos RCQs (a partir das listas oficiais de vencedores) ---------- */
+const fmtNum = (n, d = 1) => n.toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d });
+const avgOf = rs => { const ps = rs.filter(r => r.players).map(r => r.players); return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null; };
+const shortSeason = s => (s && /^\d{4}\/\d{2}$/.test(s) ? s.slice(2) : s || '');
+const dayMon = d => { const x = asDate(d); return `${x.getDate()} ${mon3(x).toLowerCase()}`; };
+// Cores dos decks no gráfico do meta (definidas em styles.css como --m1…--m8; «Outros» usa --m0).
+const META_MAX = 8;
+
+/** Round anterior (por ordem cronológica das listas), para comparar. */
+function prevRoundOf(season, round) {
+  const i = winRounds.findIndex(x => x.round === round && seasonOf(x) === (season || ''));
+  for (let j = i - 1; j >= 0; j--) {
+    const p = winRounds[j];
+    const rs = winners.filter(r => r.round === p.round && seasonOf(r) === seasonOf(p));
+    if (rs.length) return { info: p, list: rs };
+  }
+  return null;
+}
+
+/** Meta de um formato: decks com 2+ vitórias à parte (até 8), o resto em «Outros». */
+function metaOf(rs) {
+  const withDeck = rs.filter(r => r.deck);
+  const m = new Map();
+  for (const r of [...withDeck].sort((a, b) => a.date.localeCompare(b.date))) m.set(r.deck, (m.get(r.deck) || 0) + 1);
+  const all = [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt'));
+  const repeated = all.filter(([, n]) => n > 1);
+  let top = repeated.length ? repeated.slice(0, META_MAX) : all.slice(0, META_MAX);
+  if (!repeated.length && all.length > META_MAX) top = [];
+  const topKeys = new Set(top.map(([k]) => k));
+  // «Outros» por ordem de vitória (como no resumo do WhatsApp).
+  const others = [...m].filter(([k]) => !topKeys.has(k));
+  return { total: withDeck.length, top, others, othersN: others.reduce((s, [, n]) => s + n, 0), noDeck: rs.length - withDeck.length };
+}
+
+/** Gráfico circular (donut) do meta: conic-gradient com uma pequena separação entre fatias. */
+function donutBg(segs, total) {
+  const gap = segs.length > 1 ? 0.6 : 0;
+  let at = 0;
+  const stops = segs.flatMap(([, n, c]) => {
+    const a = at, b = at + n / total * 100; at = b;
+    return [`${c} ${a.toFixed(2)}% ${(b - gap).toFixed(2)}%`, `var(--surface) ${(b - gap).toFixed(2)}% ${b.toFixed(2)}%`];
+  });
+  return `conic-gradient(${stops.join(',')})`;
+}
+
+/** Gráfico de barras simples (HTML/CSS): cada barra tem uma dica ao passar/tocar. */
+function barChart(items, { avg = null, avgLabel = '', label = '', unit = '' } = {}) {
+  const max = Math.max(...items.map(x => x.value), avg || 0, 1);
+  const tip0 = 'Toca numa barra para ver o detalhe.';
+  return `<figure class="bar-chart" aria-label="${esc(label)}">
+    <div class="bc-plot${items.length <= 12 ? ' few' : ''}" style="--n:${items.length}">
+      ${avg != null ? `<i class="bc-avg" style="bottom:${(avg / max * 100).toFixed(1)}%"><span>${esc(avgLabel)}</span></i>` : ''}
+      ${items.map(x => `<button type="button" class="bc-bar${x.cls ? ' ' + x.cls : ''}" style="height:${Math.max(2, x.value / max * 100).toFixed(1)}%" data-tip="${esc(x.tip)}" aria-label="${esc(x.tip)}">${x.top ? `<span class="bc-top">${esc(x.top)}</span>` : ''}</button>`).join('')}
+    </div>
+    <div class="bc-axis${items.length <= 12 ? ' few' : ''}" style="--n:${items.length}">${items.map(x => `<span>${x.axis ? esc(x.axis) : ''}</span>`).join('')}</div>
+    <figcaption class="bc-tip" data-default="${esc(tip0)}">${esc(tip0)}</figcaption>
+  </figure>`;
+}
+// Dica das barras: rato por cima, foco do teclado ou toque.
+['pointerover', 'focusin', 'click'].forEach(type => document.getElementById('win-stats').addEventListener(type, ev => {
+  const bar = ev.target.closest('.bc-bar');
+  const fig = ev.target.closest('.bar-chart');
+  if (!bar || !fig) return;
+  fig.querySelectorAll('.bc-bar.on').forEach(b => b.classList.remove('on'));
+  bar.classList.add('on');
+  fig.querySelector('.bc-tip').textContent = bar.dataset.tip;
+}));
 function statsHtml(list, { search = false } = {}) {
   if (!list.length) return `<p class="stat-empty win-empty">Ainda não há vencedores ${winRound ? 'da ' + esc(roundLabel(winRound)) : winSeason ? 'da época ' + esc(winSeason) : ''} nas listas oficiais.</p>`;
   const count = (arr, key) => { const m = new Map(); for (const x of arr) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')); };
   const withPlayers = list.filter(r => r.players);
   const totalPlayers = withPlayers.reduce((s, r) => s + r.players, 0);
-  const sealed = list.filter(r => /sealed|draft|limited/i.test(r.format || '')).length;
+  const sealed = list.filter(r => isLimitedFmt(r.format)).length;
   const std = list.length - sealed;
   // Formato construído de cada round (R1 Modern, R2/R3 Standard); em «Todas» mostra os vários.
   // Por ordem cronológica (Season 1 Pioneer, Season 2 Modern, Season 3 Standard…).
@@ -1300,20 +1374,71 @@ function statsHtml(list, { search = false } = {}) {
   const cLabel = constructed.length === 1 ? esc(constructed[0]) : 'Construído';
   // Decks diferentes que ganharam (o mesmo nome em formatos diferentes conta como decks diferentes).
   const deckCount = new Set(list.filter(r => r.deck && !isLimitedFmt(r.format)).map(r => `${r.format}|${normalize(r.deck)}`)).size;
-  const bars = (rows, max, fmt = n => n) => `<ol class="stat-bars">${rows.map(([k, n, extra]) => `<li><span class="stat-name">${k}${extra ? ` <small>${extra}</small>` : ''}</span><span class="stat-bar"><i style="width:${Math.max(6, Math.round(n / max * 100))}%"></i></span><span class="stat-num">${fmt(n)}</span></li>`).join('')}</ol>`;
 
-  // Arquétipos: só RCQs construídos com deck indicado, um bloco por formato (não se misturam Modern e Standard).
-  const archBoxes = (constructed.length ? constructed : ['']).map(f => {
-    const inFmt = list.filter(r => !isLimitedFmt(r.format) && (!f || r.format === f));
-    const decks = count(inFmt, r => r.deck);
-    const noDeck = inFmt.filter(r => !r.deck).length;
-    return `<section class="stat-box"><h3>Arquétipos vencedores${f ? ` <small>${esc(f)}</small>` : ''}</h3>${decks.length ? bars(decks.slice(0, 6).map(([k, n]) => [esc(k), n]), decks[0][1]) : '<p class="stat-empty">Sem decks indicados.</p>'}${noDeck ? `<p class="stat-foot">${noDeck} ${noDeck === 1 ? 'RCQ' : 'RCQs'} sem deck indicado na lista.</p>` : ''}</section>`;
+  // Uma só round (escolhida, ou a única da época): compara com a round anterior.
+  const keys = [...new Set(list.map(r => `${seasonOf(r)}|${r.round}`))];
+  const one = !search && keys.length === 1 ? { season: seasonOf(list[0]), round: list[0].round } : null;
+  const prev = one ? prevRoundOf(one.season, one.round) : null;
+  const prevName = prev ? `${prev.info.label || 'Round ' + roundNum(prev.info.round)}${prev.info.label && /\d{4}/.test(prev.info.label) ? '' : ' ' + shortSeason(seasonOf(prev.info))}` : '';
+  const avg = avgOf(list);
+  // Diferença face à round anterior: percentagem em destaque e o valor absoluto entre parênteses.
+  const delta = (cur, before, dec) => {
+    if (!prev || cur == null || before == null) return '';
+    const d = cur - before;
+    const cls = Math.abs(d) < (dec ? 0.05 : 1) ? 'same' : d > 0 ? 'up' : 'down';
+    const pct = before ? Math.abs(d / before * 100) : null;
+    const abs = dec ? fmtNum(Math.abs(d)) : Math.abs(d);
+    const txt = cls === 'same' ? '= ' : `${d > 0 ? '▲' : '▼'} ${pct != null ? fmtNum(pct) + '%' : abs} <span class="delta-abs">(${d > 0 ? '+' : '−'}${abs})</span> `;
+    return `<em class="delta ${cls}" title="Comparado com ${esc(prevName)}">${txt}<small>vs ${esc(prevName)}</small></em>`;
+  };
+  const pAvg = prev ? avgOf(prev.list) : null;
+  const big = withPlayers.length ? withPlayers.reduce((a, b) => (b.players > a.players ? b : a)) : null;
+  const small = withPlayers.length ? withPlayers.reduce((a, b) => (b.players < a.players ? b : a)) : null;
+  const tiles = `<div class="stat-tiles">
+      <div class="stat-tile"><b>${list.length}<small> RCQs</small></b><span>${sealed ? `<span class="nw">${std} ${cLabel}</span> | <span class="nw">${sealed} Sealed</span>` : constructed.length === 1 ? `todos de ${cLabel}` : 'com vencedor'}</span>${delta(list.length, prev ? prev.list.length : null)}</div>
+      <div class="stat-tile"><b>${avg != null ? fmtNum(avg) : '—'}</b><span>jogadores em média</span>${delta(avg, pAvg, true)}</div>
+      ${big ? `<div class="stat-tile"><b>${big.players}<small> jogadores</small></b><span>maior torneio</span><span class="tile-sub">${esc(big.store)} · ${dayMon(big.date)}${one ? '' : ' ' + big.date.slice(0, 4)}</span></div>
+      <div class="stat-tile"><b>${small.players}<small> jogadores</small></b><span>menor torneio</span><span class="tile-sub">${esc(small.store)} · ${dayMon(small.date)}${one ? '' : ' ' + small.date.slice(0, 4)}</span></div>` : ''}
+    </div>
+    <p class="stat-line">${totalPlayers} jogadores no total · ${deckCount} ${deckCount === 1 ? 'deck vencedor' : 'decks vencedores diferentes'}</p>`;
+
+  // Meta: um bloco por formato construído (não se misturam Modern e Standard).
+  const metaBoxes = (constructed.length ? constructed : ['']).map(f => {
+    const meta = metaOf(list.filter(r => !isLimitedFmt(r.format) && (!f || r.format === f)));
+    if (!meta.total) return `<section class="stat-box meta-box"><h3>Decks vencedores${f ? ` <small>${esc(f)}</small>` : ''}</h3><p class="stat-empty">Sem decks indicados.</p></section>`;
+    const pct = n => `${fmtNum(n / meta.total * 100)}%`;
+    const segs = [...meta.top.map(([k, n], i) => [k, n, `var(--m${i + 1})`]), ...(meta.othersN ? [['Outros', meta.othersN, 'var(--m0)']] : [])];
+    return `<section class="stat-box meta-box"><h3>Decks vencedores${f ? ` <small>${esc(f)} · ${meta.total} RCQs</small>` : ''}</h3>
+      <div class="meta-wrap"><div class="meta-donut" role="img" aria-label="${esc(segs.map(([k, n]) => `${k} ${pct(n)}`).join(', '))}" style="background:${donutBg(segs, meta.total)}"><span><b>${meta.total}</b>RCQs</span></div>
+      <ol class="meta-list">${segs.map(([k, n, c]) => `<li><span class="meta-dot" style="background:${c}"></span><span class="stat-name">${esc(k)}${k === 'Outros' ? ` <small>${meta.others.length} decks</small>` : ''}</span><span class="stat-num">${n}</span><span class="meta-pct">${pct(n)}</span></li>`).join('')}</ol></div>
+      ${meta.others.length ? `<details class="meta-others"><summary>Ver os ${meta.others.length} decks em «Outros»</summary><ul>${meta.others.map(([k, n]) => `<li>${esc(k)}${n > 1 ? ` <small>×${n}</small>` : ''}</li>`).join('')}</ul></details>` : ''}
+      ${meta.noDeck ? `<p class="stat-foot">${meta.noDeck} ${meta.noDeck === 1 ? 'RCQ' : 'RCQs'} sem deck indicado na lista.</p>` : ''}</section>`;
   }).join('');
-  // Lojas: nº de RCQs com resultado e média de jogadores.
-  const stores = count(list, r => r.store).slice(0, 6).map(([store, n]) => {
-    const ps = list.filter(r => r.store === store && r.players).map(r => r.players);
-    return [esc(store), n, ps.length ? `· ${Math.round(ps.reduce((a, b) => a + b, 0) / ps.length)} jog.` : ''];
-  });
+
+  // Gráfico: numa round, jogadores em cada RCQ (por data); em várias rounds, a evolução round a round.
+  let chartBox = '';
+  if (!search && one && withPlayers.length > 1) {
+    const sorted = [...withPlayers].sort((a, b) => a.date.localeCompare(b.date));
+    let lastMon = '';
+    const items = sorted.map(r => {
+      const m = mon3(asDate(r.date)).toLowerCase();
+      const axis = m !== lastMon ? m : ''; lastMon = m;
+      return { value: r.players, axis, cls: r === big ? 'max' : r === small ? 'min' : isLimitedFmt(r.format) ? 'lim' : '',
+        tip: `${dayMon(r.date)} · ${r.store}${r.city && !normalize(r.store).includes(normalize(r.city)) ? ` (${r.city})` : ''} · ${r.players} jogadores${isLimitedFmt(r.format) ? ' · ' + r.format : ''} · venceu ${r.name}` };
+    });
+    chartBox = `<section class="stat-box chart-box"><h3>Jogadores por RCQ <small>por data · linha = média</small></h3>${barChart(items, { avg, avgLabel: `média ${fmtNum(avg)}`, label: 'Jogadores em cada RCQ da round' })}
+      <p class="stat-foot bc-legend"><span class="lg max"></span>maior <span class="lg min"></span>menor${sealed ? ' <span class="lg lim"></span>Sealed' : ''}</p></section>`;
+  } else if (!search && keys.length > 1) {
+    const order = winRounds.map(x => `${seasonOf(x)}|${x.round}`);
+    const ks = keys.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const per = ks.map(k => { const [se, ro] = k.split('|'); const rs = list.filter(r => seasonOf(r) === se && r.round === ro); const info = winRounds.find(x => seasonOf(x) === se && x.round === ro) || {}; return { se, ro, rs, a: avgOf(rs), name: info.label || 'Round ' + roundNum(ro), fmt: info.format || '' }; });
+    const multiSeason = new Set(per.map(p => p.se)).size > 1;
+    const axis = p => (multiSeason ? `${p.ro}\n${shortSeason(p.se)}` : p.ro.startsWith('S') ? p.ro : 'R' + roundNum(p.ro));
+    const nameOf = p => `${p.name}${multiSeason && !/\d{4}/.test(p.name) ? ' ' + p.se : ''}${p.fmt ? ' · ' + p.fmt : ''}`;
+    chartBox = `<section class="stat-box chart-box"><h3>RCQs por round</h3>${barChart(per.map(p => ({ value: p.rs.length, top: String(p.rs.length), axis: axis(p), tip: `${nameOf(p)} · ${p.rs.length} RCQs` })), { label: 'Número de RCQs em cada round' })}</section>
+      <section class="stat-box chart-box"><h3>Média de jogadores por round</h3>${barChart(per.filter(p => p.a != null).map(p => ({ value: p.a, top: fmtNum(p.a, 0), axis: axis(p), tip: `${nameOf(p)} · ${fmtNum(p.a)} jogadores em média` })), { label: 'Média de jogadores em cada round' })}</section>`;
+  }
+
   // Quem ganha um RCQ fica apurado para o RC dessa round, por isso numa round não há repetidos.
   // Só em «Todas» faz sentido: jogadores que ganharam em mais de uma round.
   const manySeasons = new Set(list.map(r => r.season)).size > 1;
@@ -1324,19 +1449,13 @@ function statsHtml(list, { search = false } = {}) {
   const repeat = [...byName].filter(([, rs]) => rs.length > 1)
     .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'pt'));
   // Na pesquisa (ex.: um jogador) esta caixa só repetiria o que já está na lista.
-  // Ranking: quem ganhou mais RCQs (só faz sentido com mais de uma round; numa round ninguém repete).
   const repeatBox = !search && multiRound && repeat.length ? `<section class="stat-box"><h3>Mais vitórias</h3><ol class="stat-list rank-list">${repeat.slice(0, 10).map(([k, rs], i) => `<li><span class="stat-name"><span class="rank-pos">${i + 1}.</span> <a href="#jogador-${esc(playerSlug(k))}" class="player-link">${esc(k)}</a></span><span class="stat-rounds">${rs.length} vitórias</span></li>`).join('')}</ol>${repeat.length > 10 ? `<p class="stat-foot">e mais ${repeat.length - 10} com 2 ou mais.</p>` : ''}</section>` : '';
 
   return `<div class="win-stats">
-    <div class="stat-tiles">
-      <div class="stat-tile"><b>${list.length}<small> RCQs</small></b><span>${sealed ? `<span class="nw">${std} ${cLabel}</span> | <span class="nw">${sealed} Sealed</span>` : constructed.length === 1 ? `todos de ${cLabel}` : 'com vencedor'}</span></div>
-      <div class="stat-tile"><b>${withPlayers.length ? Math.round(totalPlayers / withPlayers.length) : '—'}</b><span>média de jogadores</span></div>
-      <div class="stat-tile"><b>${totalPlayers}</b><span>jogadores no total</span></div>
-      <div class="stat-tile"><b>${deckCount}</b><span>${deckCount === 1 ? 'deck' : 'decks diferentes'}</span></div>
-    </div>
+    ${tiles}
     <div class="stat-cols">
-      ${archBoxes}
-      <section class="stat-box"><h3>Lojas com mais RCQs <small>média de jogadores</small></h3>${bars(stores, stores[0][1])}</section>
+      ${metaBoxes}
+      ${chartBox}
       ${repeatBox}
     </div>
   </div>`;

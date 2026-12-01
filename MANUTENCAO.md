@@ -10,6 +10,7 @@ Tudo o que aparece no site vem de três sítios: o **Google Calendar «Torneios 
    - **Hora de início = início do check-in** (ex.: check-in 09h30–10h00 → evento às 09:30). A hora de fim é só um espaço no calendário.
    - **Portugal:** localização com a morada completa (sugestão do Google Maps). **Internacionais:** «Recinto, Cidade, País» em português (ex.: «Lille Grand Palais, Lille, França»); sem recinto anunciado, «Cidade, País». Pro Tours e Worlds: o recinto da MagicCon. Spotlights incluem a sexta-feira.
    - **Preço ainda não definido:** `PRECO: X€` (ou «A confirmar»); no site aparece «A confirmar». Na lista dos RCQs, «Loja (Localidade) - Standard X€» também conta como anúncio.
+   - **Evento com vários torneios** (ex.: Eternal Weekend): um evento por torneio, com título «Evento - Torneio» e `EVENTO: <nome do evento>`; no site aparece só o nome do torneio, com o nome do evento na linha de baixo.
    - Usa sempre o **mesmo nome para a mesma loja**.
    - Não sabes um valor? Escreve «A confirmar» ou apaga a linha. Nunca inventes.
    - Pré-releases são sempre Sealed (não é preciso `FORMATO`). Os RCQs ganham a round e o «Qualifica para» sozinhos pela data.

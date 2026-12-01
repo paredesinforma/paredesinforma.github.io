@@ -28,6 +28,14 @@ test('ICS: data de criação do evento (dia e momento exacto, para o «Novo»)',
   assert.equal(normalizeEvent({ ...events[0], created: null }).criadoEm, null);
 });
 
+test('EVENTO: torneio de um evento maior (ex.: Eternal Weekend)', () => {
+  const { events } = parseIcs(ics('UID:ew\r\nDTSTART;VALUE=DATE:20261205\r\nDTEND;VALUE=DATE:20261206\r\nSUMMARY:Eternal Weekend Europe 2026 - Legacy Championship\r\nDESCRIPTION:TIPO: Campeonato / Evento especial\\nEVENTO: Eternal Weekend Europe 2026\\nFORMATO: Legacy\\nPAIS: Itália'));
+  const e = normalizeEvent(events[0]);
+  assert.equal(e.evento, 'Eternal Weekend Europe 2026');
+  assert.equal(e.formato, 'Legacy');
+  assert.equal(normalizeEvent({ ...events[0], description: 'TIPO: RCQ' }).evento, null);
+});
+
 test('ICS: dia inteiro com fim exclusivo e alarmes ignorados', () => {
   const { events } = parseIcs(ics('UID:x\r\nDTSTART;VALUE=DATE:20271203\r\nDTEND;VALUE=DATE:20271206\r\nSUMMARY:Worlds\r\nBEGIN:VALARM\r\nDESCRIPTION:alarme\r\nEND:VALARM'));
   const e = normalizeEvent(events[0]);

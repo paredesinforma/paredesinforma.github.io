@@ -193,7 +193,14 @@ const $ = s => document.querySelector(s);
 const eventsEl = $('#events');
 
 const isInfo = e => e.scope === 'informativo';
-const displayName = e => (e.scope === 'portugal' && e.loja ? e.loja : e.title);
+// Torneio de um evento maior (campo EVENTO, ex.: Eternal Weekend): o nome é só o do torneio
+// («Legacy Championship»); o nome do evento vai na linha de baixo, junto ao local.
+const subTitle = e => {
+  const g = e.evento, t = e.title || '';
+  if (!g || !t.toLowerCase().startsWith(g.toLowerCase())) return t;
+  return t.slice(g.length).replace(/^\s*[-—–:·]\s*/, '').trim() || t;
+};
+const displayName = e => (e.scope === 'portugal' && e.loja ? e.loja : e.evento ? subTitle(e) : e.title);
 const placeLine = e => {
   if (e.scope === 'portugal') {
     if (!e.localidade) return e.local || '';
@@ -467,14 +474,14 @@ function rowHtml(e, { inStore = false } = {}) {
   const multi = e.dateStart !== e.dateEnd;
   const n = spanDays(e);
   const range = multi ? `<span class="range-pill">${esc(rangeLabel(e, true))} · ${n} dias</span>` : '';
-  const placeHtml = place ? esc(place) + flagHtml(e) : '';
+  const placeHtml = (e.evento && !inStore ? `<span class="evento-of">${esc(e.evento)}</span>${place ? ' · ' : ''}` : '') + (place ? esc(place) + flagHtml(e) : '');
   const meta = [inStore ? '' : `<b>${esc(fmt || 'Formato a confirmar')}</b>`, wp && esc(wp), placeHtml].filter(Boolean).join('  ·  ');
   // Computador (pedido do Mário, 25/11): formato e hora/preço numa linha por baixo da etiqueta, sem 3.ª coluna.
   // Formato sozinho numa linha e, por baixo, hora · preço (escolha do Mário, 25/11).
   const typeMeta = inStore ? '' : `<span class="type-meta"><b class="${fmt ? '' : 'pending'}">${esc(fmt || 'Formato a confirmar')}</b>${wp ? `<span class="tm-wp">${esc(wp)}</span>` : ''}</span>`;
   return `<button type="button" class="event-row ${typeClass(e)}${inStore ? ' in-store' : ''}${e.scope === 'internacional' ? ' intl' : ''}${isPastEvent(e) ? ' is-past' : ''}" data-id="${esc(e.id)}" aria-label="Detalhes de ${esc(displayName(e))}, ${esc(formatDate(e.dateStart))}">`
     + `<span class="event-type">${typePillHtml(e)}${range}${isPastEvent(e) ? '<span class="past-pill">Terminado</span>' : ''}${typeMeta}</span>`
-    + `<span class="event-main"><span class="store">${esc(inStore ? fmt || 'Formato a confirmar' : displayName(e))}${newPill(e)}</span>${place ? `<span class="subline">${placeHtml}</span>` : ''}<span class="meta-m">${meta}</span>${qualifiesFor(e) ? `<span class="qualifies">Qualifica para ${esc(qualifiesFor(e))}</span>` : ''}</span>`
+    + `<span class="event-main"><span class="store">${esc(inStore ? fmt || 'Formato a confirmar' : displayName(e))}${newPill(e)}</span>${placeHtml ? `<span class="subline">${placeHtml}</span>` : ''}<span class="meta-m">${meta}</span>${qualifiesFor(e) ? `<span class="qualifies">Qualifica para ${esc(qualifiesFor(e))}</span>` : ''}</span>`
     + `<span class="format-col${fmt || inStore ? '' : ' pending'}">${inStore ? '' : esc(fmt || 'Formato a confirmar')}${wp ? `<small class="when-price">${esc(wp)}</small>` : ''}</span></button>`;
 }
 
@@ -934,6 +941,7 @@ function openDetails(id) {
   if (addr) sub.push(addr);
   if (where) sub.push(e.scope === 'internacional' && flagFor(countryOf(e)) ? `${where} ${flagFor(countryOf(e))}` : where);
   if (isInfo(e) && name !== e.title) sub.unshift(e.title);
+  if (e.evento && !isInfo(e)) sub.unshift(e.evento);
 
   const icsName = (e.title || 'evento').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 60) + '.ics';
   document.getElementById('dialog-body').innerHTML =

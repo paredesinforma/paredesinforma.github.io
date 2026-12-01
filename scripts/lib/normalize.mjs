@@ -12,7 +12,7 @@ const FIELD_ALIASES = {
   LOCALIDADE: 'localidade', DISTRITO: 'distrito', PAIS: 'pais', 'PAÍS': 'pais',
   SET: 'set', PRECO: 'preco', 'PREÇO': 'preco', CHECKIN: 'checkin', 'CHECK-IN': 'checkin',
   JUIZ: 'juiz', 'JUÍZ': 'juiz', VAGAS: 'vagas', LIGACAO: 'ligacao', 'LIGAÇÃO': 'ligacao',
-  PREMIOS: 'premios', 'PRÉMIOS': 'premios', NOTAS: 'notas',
+  PREMIOS: 'premios', 'PRÉMIOS': 'premios', NOTAS: 'notas', EVENTO: 'evento',
   QUALIFICA: 'qualifica', 'QUALIFICA PARA': 'qualifica',
   'DETALHES ORIGINAIS': 'detalhes', REVER: 'rever', SITE: 'site',
 };
@@ -327,6 +327,8 @@ export function normalizeEvent(raw) {
     title: (raw.summary || '').trim(),
     criado,
     criadoEm,
+    // Evento maior a que este torneio pertence (ex.: «Eternal Weekend Europe 2026»).
+    evento: clean(single('evento')) || null,
     status: raw.status || 'confirmed',
     ...dates,
     tipo: type.label,

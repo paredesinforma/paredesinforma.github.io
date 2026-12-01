@@ -547,3 +547,4 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .bc-legend .lg{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}.bc-legend .lg:first-child{margin-left:0}
 .lg.max{background:var(--green)}.lg.min{background:var(--amber)}.lg.lim{background:var(--m4)}
 @media(max-width:760px){.bc-plot{height:110px}.meta-others ul{columns:1}}
+.subline .evento-of{font-weight:650;color:var(--secondary)}

@@ -34,7 +34,7 @@ export const PUBLIC_FIELDS = [
   'formato', 'formatFamily', 'ronda', 'rondaDeduzida', 'epoca', 'fase',
   'loja', 'localidade', 'distrito', 'pais', 'local', 'set',
   'preco', 'precoTexto', 'checkin', 'juiz', 'ligacao', // vagas: deixaram de ser publicadas (25/11)
-  'premios', 'notas', 'emRevisao', 'qualifica', 'criado', 'criadoEm', // detalhesOriginais deixou de ser publicado (repetia os campos)
+  'premios', 'notas', 'emRevisao', 'qualifica', 'criado', 'criadoEm', 'evento', // detalhesOriginais deixou de ser publicado (repetia os campos)
 ];
 
 const SECRET = process.env.CALENDAR_ICS_URL || '';

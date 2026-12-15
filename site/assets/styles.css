@@ -562,3 +562,7 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .near-msg:empty{display:none}
 .near-km{color:var(--secondary);white-space:nowrap}
 @media (max-width:760px){.near-on,.near-km-select,.near-off{height:30px;font-size:12px}}
+/* Vencedores (15/12): lista em páginas de 20; épocas numa linha no telemóvel; nomes de decks sem corte no gráfico. */
+.results-more{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0 4px}
+.result .num:empty{visibility:hidden}
+@media(max-width:760px){.win-seasons{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.win-seasons::-webkit-scrollbar{display:none}.meta-wrap .stat-name{white-space:normal;overflow:visible}}

@@ -835,7 +835,7 @@ function deckText(r) {
   return '';
 }
 const playerSlug = name => normalize(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-function resultHtml(r, { self = false, selfPlayer = false } = {}) {
+function resultHtml(r, { self = false, selfPlayer = false, noRc = false } = {}) {
   const d = asDate(r.date);
   const key = storeKeyFor(r.store, r.city);
   // A localidade não se repete quando já faz parte do nome da loja («Mulligan Quarteira»).
@@ -846,7 +846,7 @@ function resultHtml(r, { self = false, selfPlayer = false } = {}) {
   // Formato construído ao lado do deck (Modern, Standard…), útil quando a época mistura formatos.
   const fmt = r.deck && r.format && !isLimitedFmt(r.format) ? r.format : '';
   const meta = [storeName, city && esc(city), esc(deck || 'Deck não indicado') + (fmt ? ` <small class="deck-fmt">${esc(fmt)}</small>` : '')].filter(Boolean).join(' · ');
-  return `<div class="result"><span class="date">${d.getDate()} ${mon3(d).toUpperCase()}<br>${d.getFullYear()}</span><span class="win">${selfPlayer ? esc(r.name) : `<a href="#jogador-${esc(playerSlug(r.name))}" class="player-link">${esc(r.name)}</a>`}${r.round ? `<small class="rc-dest" title="Apurado para">→ ${esc(rcText(r.season, r.round))}</small>` : ''}</span><span class="store-cell">${storeName}${city ? `<span class="location">${esc(city)}</span>` : ''}</span><span class="deck">${esc(deck || 'Não indicado')}${fmt ? `<small class="deck-fmt">${esc(fmt)}</small>` : ''}</span><span class="num">${r.players == null ? '—' : r.players}<small>jogadores</small></span><span class="result-meta">${meta}</span></div>`;
+  return `<div class="result"><span class="date">${d.getDate()} ${mon3(d).toUpperCase()}<br>${d.getFullYear()}</span><span class="win">${selfPlayer ? esc(r.name) : `<a href="#jogador-${esc(playerSlug(r.name))}" class="player-link">${esc(r.name)}</a>`}${r.round && !noRc ? `<small class="rc-dest" title="Apurado para">→ ${esc(rcText(r.season, r.round))}</small>` : ''}</span><span class="store-cell">${storeName}${city ? `<span class="location">${esc(city)}</span>` : ''}</span><span class="deck">${esc(deck || 'Não indicado')}${fmt ? `<small class="deck-fmt">${esc(fmt)}</small>` : ''}</span><span class="num">${r.players == null ? '' : `${r.players}<small>jogadores</small>`}</span><span class="result-meta">${meta}</span></div>`;
 }
 
 /* ---------- Endereços partilháveis ---------- */
@@ -1087,7 +1087,7 @@ eventsEl.addEventListener('click', ev => {
 });
 // A mesma caixa de pesquisa serve a Agenda e os Vencedores, cada uma com o seu texto.
 document.getElementById('search').addEventListener('input', ev => {
-  if (currentView === 'winners') { winQuery = ev.target.value; renderWinners(); } else renderEvents();
+  if (currentView === 'winners') { winQuery = ev.target.value; winLimit = WIN_PAGE; renderWinners(); } else renderEvents();
 });
 function swapSearch(from, to) {
   const input = document.getElementById('search');
@@ -1305,6 +1305,17 @@ const roundFormat = r => roundInfo(r).format || '';
 // RC para onde apura cada round (config → rcqLists.sources[].rc, ex.: «RC Bilbao 2027»); rounds sem destino: «RC a anunciar».
 const rcOf = (season, round) => winRounds.find(x => x.round === round && seasonOf(x) === (season || ''))?.rc || '';
 const rcText = (season, round) => rcOf(season, round) || 'RC a anunciar';
+// Round a decorrer: «· 3 jogados · 25 por jogar · termina a 7 Mar» (RCQs com vencedor na lista + RCQs ainda no calendário).
+const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+function roundProgress(round) {
+  if (!round) return '';
+  const m = milestones.find(x => x.circuit === 'RCQ' && x.ronda === round && (x.season || '') === winSeason && x.start && x.end);
+  if (!m || m.end < today || m.start > today) return '';
+  const played = winners.filter(r => seasonOf(r) === winSeason && r.round === round).length;
+  const left = events.filter(e => e.typeKey === 'rcq' && e.ronda === round && e.dateStart >= today && e.dateStart >= m.start && e.dateStart <= m.end).length;
+  const [, mo, d] = m.end.split('-').map(Number);
+  return `<span class="round-progress"> · ${plural(played, 'jogado', 'jogados')} · ${left} por jogar · termina a ${d} ${MES[mo - 1]}</span>`;
+}
 function renderWinners() {
   const seasons = [...new Set([...winRounds.map(seasonOf), ...winners.map(seasonOf)])].sort();
   // Por defeito: a época mais recente que já tem vencedores (senão, a mais recente das listas).
@@ -1335,7 +1346,7 @@ function renderWinners() {
   // Para onde apura: a round escolhida, ou todas as rounds da época em «Todas».
   const dest = q || winSeason === ALL ? '' : winRound ? `Qualifica para <b>${esc(rcText(winSeason, winRound))}</b>`
     : rounds.map(r => `${esc(roundLabel(r))} → <b>${esc(rcText(winSeason, r))}</b>`).join(' · ');
-  $('#win-dest').innerHTML = dest;
+  $('#win-dest').innerHTML = dest + roundProgress(q || winSeason === ALL ? '' : winRound);
   const list = q ? winners.filter(r => [r.name, r.store, r.city, r.deck, r.format].some(v => normalize(v).includes(q)))
     : winRound ? inSeason.filter(r => r.round === winRound) : inSeason;
   if (q) {
@@ -1344,14 +1355,28 @@ function renderWinners() {
   }
   $('#win-stats').innerHTML = q && !list.length ? `<p class="stat-empty win-empty">Nenhum vencedor encontrado para «${esc(winQuery.trim())}».</p>` : statsHtml(list, { search: !!q });
   $('#results-heading').textContent = q ? `${plural(list.length, 'resultado', 'resultados')} para «${winQuery.trim()}»` : 'Todos os resultados';
-  // Mais recente primeiro (como na página da loja).
-  $('#results').innerHTML = [...list].sort((a, b) => b.date.localeCompare(a.date)).map(resultHtml).join('');
+  // Mais recente primeiro (como na página da loja). Numa round, o RC de destino já está no topo: não se repete em cada linha.
+  // Lista longa: os primeiros 20 e «Ver mais» (a pesquisa mostra tudo).
+  const sorted = [...list].sort((a, b) => b.date.localeCompare(a.date));
+  const shown = q ? sorted : sorted.slice(0, winLimit);
+  const rest = sorted.length - shown.length;
+  $('#results').innerHTML = shown.map(r => resultHtml(r, { noRc: !!winRound && !q })).join('')
+    + (rest > 0 ? `<div class="results-more"><button type="button" class="list-end-btn" data-more="20">Ver mais ${Math.min(20, rest)}</button>${rest > 20 ? `<button type="button" class="list-end-btn" data-more="all">Ver todos (${sorted.length})</button>` : ''}</div>` : '');
 }
+const WIN_PAGE = 20;
+let winLimit = WIN_PAGE;
+document.getElementById('results').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-more]');
+  if (!b) return;
+  winLimit = b.dataset.more === 'all' ? Infinity : winLimit + WIN_PAGE;
+  const y = scrollY; renderWinners(); scrollTo(0, y);
+});
 document.getElementById('winners').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-round], button[data-season]');
   if (!b) return;
   if (b.dataset.season !== undefined) { winSeason = b.dataset.season; winRound = ''; }
   else winRound = b.dataset.round;
+  winLimit = WIN_PAGE;
   renderWinners();
 });
 

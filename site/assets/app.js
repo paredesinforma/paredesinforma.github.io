@@ -1109,6 +1109,12 @@ const MAP = { w: 360, h: 520, lon0: -10.3, lat0: 42.25, sx: 360 / 4.25, sy: 520 
 const mapXY = ([lat, lon]) => [(lon - MAP.lon0) * MAP.sx, (MAP.lat0 - lat) * MAP.sy];
 // Ilhas: quadro no canto inferior esquerdo, posição fixa por arquipélago.
 const islandXY = c => (c[1] < -20 ? [34, 448] : c[1] < -15 ? [34, 494] : null);
+// Nome do torneio no mapa: o título sem « - Loja» (ex.: «Final Nacional cEDH PT», «LPP Etapa», «RCQ Standard»).
+function mapEventLabel(e, store) {
+  const t = String(e.title || '').replace(/\s+-\s+[^-]*$/, '').trim();
+  if (t && normalize(t) !== normalize(store)) return t;
+  return [e.tipo, e.formato].filter((v, i, a) => v && a.indexOf(v) === i).join(' · ');
+}
 function mapHtml(list) {
   const tournaments = list.filter(e => !isInfo(e));
   const byStore = new Map();
@@ -1149,7 +1155,7 @@ function mapHtml(list) {
     ${groups.map(g => `<g class="pt-dot${g.stores.length > 1 ? ' many' : ''}${sel === g ? ' on' : ''}" data-store="${esc(g.id)}" tabindex="0" role="button" aria-label="${esc(label(g))}"><circle cx="${g.xy[0].toFixed(1)}" cy="${g.xy[1].toFixed(1)}" r="${r(g.n).toFixed(1)}"/>${g.n > 1 ? `<text x="${g.xy[0].toFixed(1)}" y="${(g.xy[1] + 3.5 / k).toFixed(2)}" font-size="${(9 / k).toFixed(2)}">${g.n}</text>` : ''}</g>`).join('')}
     ${me ? `<circle class="pt-me" cx="${me[0].toFixed(1)}" cy="${me[1].toFixed(1)}" r="${(5 / k).toFixed(2)}"/>` : ''}
   </svg>`;
-  const storeBlock = p => `<div class="pt-store"><h3>${esc(p.name)}${p.place && !normalize(p.name).includes(normalize(p.place)) ? ` <span>${esc(p.place)}</span>` : ''}</h3>${p.events.sort((a, b) => a.dateStart.localeCompare(b.dateStart)).map(e => `<button type="button" class="pt-ev" data-id="${esc(e.id)}"><b>${esc(formatDate(e.dateStart))}</b><span>${esc(displayName(e) === p.name ? (e.tipo + (e.formato ? ' · ' + e.formato : '')) : displayName(e))}</span></button>`).join('')}</div>`;
+  const storeBlock = p => `<div class="pt-store"><h3>${esc(p.name)}${p.place && !normalize(p.name).includes(normalize(p.place)) ? ` <span>${esc(p.place)}</span>` : ''}</h3>${p.events.sort((a, b) => a.dateStart.localeCompare(b.dateStart)).map(e => `<button type="button" class="pt-ev" data-id="${esc(e.id)}"><b>${esc(formatDate(e.dateStart))}</b><span>${esc(mapEventLabel(e, p.name))}</span></button>`).join('')}</div>`;
   const side = sel
     ? sel.stores.map(storeBlock).join('')
     : `<p class="pt-hint">${pts.length ? `${plural(pts.length, 'loja', 'lojas')} com torneios. Toca num ponto para ver os torneios.` : 'Nenhum torneio em Portugal com estes filtros.'}</p>`;

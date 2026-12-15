@@ -42,6 +42,17 @@
       "mapa": "https://maps.app.goo.gl/PNf3SqT7ahWxD9fv8"
     },
     {
+      "nome": "Duelos de Honra",
+      "aliases": [
+        "Duelos"
+      ],
+      "localidade": "Reboleira",
+      "morada": "Av. Conde Castro Guimarães 18A, 2720 Reboleira",
+      "instagram": "duelos_de_honra",
+      "facebook": "",
+      "site": ""
+    },
+    {
       "nome": "End Turn",
       "aliases": [
         "EndTurn"
@@ -61,6 +72,18 @@
       "morada": "Rua da Anadia 69, 3810-208 Aveiro",
       "instagram": "fzlounge",
       "facebook": "friendzonelounge",
+      "site": ""
+    },
+    {
+      "nome": "Gecko",
+      "aliases": [
+        "Gecko Gamestore",
+        "Gecko Game Store"
+      ],
+      "localidade": "Vila Real",
+      "morada": "R. Dom António Valente da Fonseca, 5000-539 Vila Real",
+      "instagram": "geckogamestorevr",
+      "facebook": "",
       "site": ""
     },
     {
@@ -135,6 +158,28 @@
       "localidade": "Quarteira",
       "morada": "Rua Manuel Pontes Horta, lote 8 R/C, 8125 Quarteira",
       "instagram": "mulligan.games",
+      "facebook": "",
+      "site": ""
+    },
+    {
+      "nome": "My TCG Academia",
+      "aliases": [
+        "MyTCG Academia"
+      ],
+      "localidade": "Torres Vedras",
+      "morada": "R. do Cascais 19, Fonte Grada, 2560-249 Torres Vedras",
+      "instagram": "mytcgacademia",
+      "facebook": "",
+      "site": ""
+    },
+    {
+      "nome": "Nexus Point",
+      "aliases": [
+        "Nexus point"
+      ],
+      "localidade": "Agualva-Cacém",
+      "morada": "R. da Paz 6 Lj A, 2735-480 Agualva-Cacém",
+      "instagram": "nexus.point.pt",
       "facebook": "",
       "site": ""
     },

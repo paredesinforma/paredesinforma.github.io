@@ -452,3 +452,19 @@ test('revisão: torneios dos próximos 14 dias com preço, horário ou link em f
   ];
   assert.deepEqual(missingSoon(evs, '2026-12-15').map(x => [x.e.title, x.missing.join(',')]), [['Sem nada', 'preço,horário,link'], ['Só apurados', 'link']]);
 });
+
+test('lojas: um nome por loja (o da ficha) para as variantes do calendário e das listas', async () => {
+  const { storeNamer } = await import('../scripts/lib/store-names.mjs');
+  const n = storeNamer({ lojas: [
+    { nome: 'Mulligan Quarteira', localidade: 'Quarteira' }, { nome: 'Mulligan Portimão', localidade: 'Portimão' },
+    { nome: 'Conflux Games', aliases: ['Conflux'], localidade: 'Linda-a-Velha' }, { nome: 'Templars Arena', localidade: 'Rio de Mouro' },
+    { nome: 'Vulcana', aliases: ['Vulcana - Craft Brewery & Taproom'], localidade: 'Ribeira Grande' },
+  ] });
+  assert.equal(n('Mulligan Games', 'Quarteira'), 'Mulligan Quarteira');
+  assert.equal(n('Mulligan Games Portimão', 'Portimão'), 'Mulligan Portimão');
+  assert.equal(n('Conflux', 'Linda-a-Velha'), 'Conflux Games');
+  assert.equal(n('Templars’ Arena', 'Rio de Mouro'), 'Templars Arena');
+  assert.equal(n('Vulcana - Craft Brewery & Taproom', 'Ribeira Grande'), 'Vulcana');
+  assert.equal(n('Loja Nova', 'Faro'), 'Loja Nova', 'loja fora da ficha fica como está');
+  assert.equal(n('Mulligan Games', 'Faro'), 'Mulligan Games', 'a localidade conta');
+});

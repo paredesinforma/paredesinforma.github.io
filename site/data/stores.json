@@ -390,12 +390,12 @@
       "coords": [41.6935, -8.83]
     },
     {
-      "nome": "Vulcana - Craft Brewery & Taproom",
+      "nome": "Vulcana",
       "aliases": [
-        "Vulcana"
+        "Vulcana - Craft Brewery & Taproom"
       ],
-      "localidade": "São Miguel",
-      "morada": "Rua da Carpintaria 16, 9600-570 Ribeira Grande (Açores)",
+      "localidade": "Ribeira Grande",
+      "morada": "Rua da Carpintaria 16, 9600-570 Ribeira Grande, Açores",
       "instagram": "vulcanacerveja",
       "facebook": "",
       "site": "https://vulcana.pt",
@@ -528,6 +528,7 @@
     "Ovar": [40.8597, -8.6253],
     "Santa Maria da Feira": [40.9268, -8.5426],
     "Espinho": [41.0076, -8.641],
-    "Chaves": [41.7404, -7.4706]
+    "Chaves": [41.7404, -7.4706],
+    "Ribeira Grande": [37.8215, -25.52]
   }
 }

@@ -19,6 +19,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseIcs } from './lib/ics.mjs';
 import { sharePage } from './lib/share-pages.mjs';
+import { storeNamer } from './lib/store-names.mjs';
 import { normalizeEvent, flagDuplicates } from './lib/normalize.mjs';
 import { fetchWinners, fetchListTexts } from './lib/winners.mjs';
 import { parseAnnouncements, compareWithCalendar, rcqCheckMarkdown } from './lib/rcq-check.mjs';
@@ -214,13 +215,22 @@ const WINNERS_OUT = resolve(ROOT, 'site/data/winners.json');
 export async function updateWinners(cfg, generatedAt, { fetchImpl = fetch, out = WINNERS_OUT, lists = null } = {}) {
   let previous = [];
   try { previous = JSON.parse(await readFile(out, 'utf8')).results || []; } catch { /* sem ficheiro anterior */ }
-  const { results, error } = await fetchWinners(cfg.sources, { fetchImpl, lists, aliases: cfg.aliases || {}, deckAliases: cfg.deckAliases || {} });
+  const fetched = await fetchWinners(cfg.sources, { fetchImpl, lists, aliases: cfg.aliases || {}, deckAliases: cfg.deckAliases || {} });
+  const { error } = fetched;
+  // Um nome por loja (o da ficha), seja qual for a forma usada na lista.
+  const nameOf = storeNamer(await loadStores());
+  const results = (fetched.results || []).map(r => (r.store ? { ...r, store: nameOf(r.store, r.city) } : r));
   if (error) return `Vencedores: mantidos os ${previous.length} anteriores (${error}).`;
   if (previous.length >= 6 && results.length < previous.length * 0.5) return `Vencedores: a lista devolveu ${results.length} (antes ${previous.length}); mantidos os anteriores.`;
   // «rounds»: época + round de cada lista oficial, para o site mostrar a escolha (mesmo antes de haver vencedores).
   const rounds = (cfg.sources || []).filter(x => x.round).map(x => ({ season: x.season || null, round: x.round, ...(x.label ? { label: x.label } : {}), ...(x.format ? { format: x.format } : {}), ...(x.rc ? { rc: x.rc } : {}) }));
   await writeFile(out, JSON.stringify({ title: cfg.title || '', generatedAt, rounds, results }, null, 1) + '\n');
   return `Vencedores: ${results.length} (listas ${cfg.sources.map(s => [s.label || s.round, s.season].filter(Boolean).join(' ')).join(', ')}).`;
+}
+
+/** Ficha das lojas (site/data/stores.json); sem ficha, os nomes ficam como estão. */
+export async function loadStores(file = resolve(ROOT, 'site/data/stores.json')) {
+  try { return JSON.parse(await readFile(file, 'utf8')); } catch { return { lojas: [] }; }
 }
 
 /** Gera site/t/<id>/index.html para cada torneio (apaga as do build anterior). */
@@ -241,7 +251,11 @@ export async function writeSharePages(publicEvents, siteUrl, dir = resolve(ROOT,
 async function main() {
   const config = JSON.parse(await readFile(resolve(ROOT, 'config/site.json'), 'utf8'));
   const raw = await loadRaw();
-  const { events, excluded } = buildEvents(raw, config.milestones || []);
+  const built = buildEvents(raw, config.milestones || []);
+  const { excluded } = built;
+  // Um nome por loja: o da ficha das lojas substitui as variantes escritas no calendário.
+  const nameOf = storeNamer(await loadStores());
+  const events = built.events.map(e => (e.loja && e.scope === 'portugal' ? { ...e, loja: nameOf(e.loja, e.localidade) } : e));
   if (!events.length) throw new Error('O calendário não devolveu eventos públicos; publicação cancelada.');
 
   // Protecção contra um segredo errado ou um calendário esvaziado por engano.

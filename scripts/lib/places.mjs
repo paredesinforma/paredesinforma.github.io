@@ -12,7 +12,7 @@ export const DISTRICTS = [
 const LOCALITIES = {
   // Capitais de distrito
   ...Object.fromEntries(DISTRICTS.map(d => [d, d])),
-  'Ponta Delgada': 'Açores', 'Angra do Heroísmo': 'Açores', 'Funchal': 'Madeira',
+  'Ponta Delgada': 'Açores', 'Ribeira Grande': 'Açores', 'Angra do Heroísmo': 'Açores', 'Funchal': 'Madeira',
   // Lisboa
   'Amadora': 'Lisboa', 'Arruda dos Vinhos': 'Lisboa', 'Benfica': 'Lisboa', 'Cascais': 'Lisboa',
   'Ericeira': 'Lisboa', 'Linda-a-Velha': 'Lisboa', 'Loures': 'Lisboa', 'Mafra': 'Lisboa',

@@ -438,3 +438,17 @@ test('partilha: uma página por torneio, sem ids estranhos, e limpa as do build 
   await writeSharePages([{ id: 'def456', title: 'Z', scope: 'portugal', dateStart: '2027-01-09', dateEnd: '2027-01-09' }], 'https://s/', dir);
   assert.deepEqual(await readdir(dir), ['def456']);
 });
+
+test('revisão: torneios dos próximos 14 dias com preço, horário ou link em falta', async () => {
+  const { missingSoon } = await import('../scripts/build-data.mjs');
+  const base = { scope: 'portugal', title: 'RCQ', dateStart: '2026-12-19', timeStart: '10:00', preco: 23, ligacao: 'https://x' };
+  const evs = [
+    base,
+    { ...base, title: 'Sem nada', preco: null, ligacao: null, timeStart: null, allDay: true },
+    { ...base, title: 'Só apurados', preco: null, precoTexto: 'Só apurados', ligacao: null },
+    { ...base, title: 'Longe', dateStart: '2027-01-10', preco: null },
+    { ...base, title: 'Passado', dateStart: '2026-12-10', preco: null },
+    { ...base, title: 'Fora', scope: 'internacional', preco: null },
+  ];
+  assert.deepEqual(missingSoon(evs, '2026-12-15').map(x => [x.e.title, x.missing.join(',')]), [['Sem nada', 'preço,horário,link'], ['Só apurados', 'link']]);
+});

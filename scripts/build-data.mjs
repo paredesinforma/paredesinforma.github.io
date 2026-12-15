@@ -162,13 +162,38 @@ async function previousCount() {
 
 /** Relatório de revisão. Vai para o resumo do Actions, que é público num repositório público:
  *  só contém títulos, datas e nomes de campos — nada que o site não mostre já (o texto de REVER fica de fora). */
+/** Torneios em Portugal nos próximos `days` dias a que ainda falta preço, horário ou link (para o Mário completar). */
+export function missingSoon(events, today, days = 14) {
+  const end = new Date(today + 'T12:00:00Z'); end.setUTCDate(end.getUTCDate() + days);
+  const last = end.toISOString().slice(0, 10);
+  return events
+    .filter(e => e.scope === 'portugal' && e.dateStart >= today && e.dateStart <= last)
+    .map(e => ({ e, missing: [
+      e.preco == null && !e.precoTexto ? 'preço' : null,
+      e.allDay || !e.timeStart ? 'horário' : null,
+      !e.ligacao ? 'link' : null,
+    ].filter(Boolean) }))
+    .filter(x => x.missing.length)
+    .sort((a, b) => a.e.dateStart.localeCompare(b.e.dateStart) || a.e.title.localeCompare(b.e.title));
+}
+
+function missingMarkdown(events, today) {
+  const list = missingSoon(events, today);
+  const lines = [`## Próximos 14 dias — dados em falta (${list.length})`, ''];
+  if (!list.length) lines.push('Todos os torneios das próximas duas semanas têm preço, horário e link. ✓');
+  for (const { e, missing } of list) lines.push(`- ${e.dateStart} · ${e.title} — falta ${missing.join(', ')}`);
+  return lines.join('\n') + '\n\n';
+}
+
 function reviewMarkdown(events, excluded, generatedAt) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date(generatedAt));
   const withIssues = events.filter(e => e.issues.length);
   const byCode = {};
   for (const e of withIssues) for (const i of e.issues) (byCode[i.code] ||= []).push({ e, i });
   const lines = [
     `# Revisão do calendário — ${generatedAt}`, '',
     `${events.length} eventos publicados · ${withIssues.length} com observações · não publicados: ${excluded.privados} privados/confidenciais, ${excluded.ocultos} com SITE: Não, ${excluded.cancelados} cancelados.`, '',
+    missingMarkdown(events, today),
   ];
   const order = ['erro', 'aviso', 'info'];
   const codes = Object.keys(byCode).sort((a, b) =>

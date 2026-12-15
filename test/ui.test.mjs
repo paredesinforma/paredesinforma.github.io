@@ -1295,3 +1295,29 @@ test('listas de filtros: carregar no nome da opção (não só no quadrado) esco
     await page.close();
   }
 });
+
+test('22c. perto de mim: pede a localização, filtra por distância, mostra os km e não põe nada no endereço', { skip }, async () => {
+  const page = await open({ width: 390 });
+  const before = await page.eval(`document.querySelectorAll('.event-row').length`);
+  await page.eval(`Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: ok => ok({ coords: { latitude: 38.7223, longitude: -9.1393 } }) } })`);
+  await page.eval(`document.querySelector('#near .near-on').click()`);
+  const r = await page.eval(`({ rows: [...document.querySelectorAll('.event-row')].map(x => x.textContent), km: document.getElementById('near-km').value, set: !document.querySelector('#near .near-set').hidden, search: location.search + location.hash, count: document.getElementById('count').textContent })`);
+  assert.equal(r.km, '50');
+  assert.ok(r.set, 'aparece a escolha da distância');
+  assert.ok(r.rows.length > 0 && r.rows.length < before, `filtra (${r.rows.length} de ${before})`);
+  assert.ok(r.rows.every(t => /Lisboa/.test(t) && /a menos de 2 km|a \d+ km/.test(t)), r.rows.join(' | '));
+  assert.ok(!/38\.7|9\.13|near/.test(r.search), 'a localização não vai para o endereço');
+  await page.eval(`(() => { const s = document.getElementById('near-km'); s.value = '200'; s.dispatchEvent(new Event('change')); })()`);
+  const wider = await page.eval(`document.querySelectorAll('.event-row').length`);
+  assert.ok(wider >= r.rows.length);
+  await page.eval(`document.querySelector('#near .near-off').click()`);
+  assert.equal(await page.eval(`document.querySelectorAll('.event-row').length`), before);
+  assert.equal(await page.eval(`document.querySelectorAll('.near-km').length`), 0);
+  // Sem autorização: mensagem curta e nada muda.
+  await page.eval(`Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (ok, ko) => ko({ code: 1 }) } })`);
+  await page.eval(`document.querySelector('#near .near-on').click()`);
+  assert.equal(await page.eval(`document.querySelector('#near .near-msg').textContent`), 'Sem autorização para usar a localização.');
+  assert.equal(await page.eval(`document.querySelectorAll('.event-row').length`), before);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

@@ -1,5 +1,5 @@
 {
-  "_info": "Ficha das lojas: dados estáticos usados por defeito no site (morada, Instagram, Facebook, site, mapa). O que estiver no Google Calendar prevalece. «localidade» tem de ser igual à LOCALIDADE do calendário; «aliases» são outros nomes usados no campo LOJA. Instagram/Facebook: só o nome da conta ou o endereço completo. «mapa» (opcional): link do Google Maps, usado no botão «Ver no mapa» em vez da pesquisa pela morada.",
+  "_info": "Ficha das lojas: dados estáticos usados por defeito no site (morada, Instagram, Facebook, site, mapa). O que estiver no Google Calendar prevalece. «localidade» tem de ser igual à LOCALIDADE do calendário; «aliases» são outros nomes usados no campo LOJA. Instagram/Facebook: só o nome da conta ou o endereço completo. «mapa» (opcional): link do Google Maps, usado no botão «Ver no mapa» em vez da pesquisa pela morada. «coords» (opcional): [latitude, longitude] aproximadas da loja, para «Perto de mim». «localidades»: coordenadas aproximadas do centro de cada localidade, usadas quando a loja não está na ficha.",
   "lojas": [
     {
       "nome": "Arena Porto",
@@ -7,7 +7,8 @@
       "morada": "Rua de Santa Catarina 801, 4000-454 Porto",
       "instagram": "arena.porto",
       "facebook": "",
-      "site": "https://www.arenaporto.pt"
+      "site": "https://www.arenaporto.pt",
+      "coords": [41.1532, -8.6058]
     },
     {
       "nome": "Conflux Games",
@@ -18,7 +19,8 @@
       "morada": "Av. Carolina Michaëlis 4, 2795-047 Linda-a-Velha",
       "instagram": "conflux.games.events",
       "facebook": "confluxgamesevents",
-      "site": "https://confluxgames.com"
+      "site": "https://confluxgames.com",
+      "coords": [38.7148, -9.2418]
     },
     {
       "nome": "Critical Hit Gamecenter",
@@ -30,7 +32,8 @@
       "instagram": "criticalhit_gamecenter",
       "facebook": "",
       "site": "",
-      "mapa": "https://maps.app.goo.gl/amnxrceD9QNEwD8a9"
+      "mapa": "https://maps.app.goo.gl/amnxrceD9QNEwD8a9",
+      "coords": [38.7702, -9.3288]
     },
     {
       "nome": "Drawstep",
@@ -39,7 +42,8 @@
       "instagram": "drawstep_games",
       "facebook": "",
       "site": "",
-      "mapa": "https://maps.app.goo.gl/PNf3SqT7ahWxD9fv8"
+      "mapa": "https://maps.app.goo.gl/PNf3SqT7ahWxD9fv8",
+      "coords": [41.5541, -8.4094]
     },
     {
       "nome": "Duelos de Honra",
@@ -50,7 +54,8 @@
       "morada": "Av. Conde Castro Guimarães 18A, 2720 Reboleira",
       "instagram": "duelos_de_honra",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [38.7519, -9.2238]
     },
     {
       "nome": "End Turn",
@@ -61,7 +66,8 @@
       "morada": "Rua G, n.º 49, Urbanização dos Pinhais Bastos, 4430-679 Avintes, Vila Nova de Gaia",
       "instagram": "endturntcg",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [41.1079, -8.5562]
     },
     {
       "nome": "FriendZone Lounge",
@@ -72,7 +78,8 @@
       "morada": "Rua da Anadia 69, 3810-208 Aveiro",
       "instagram": "fzlounge",
       "facebook": "friendzonelounge",
-      "site": ""
+      "site": "",
+      "coords": [40.6382, -8.6479]
     },
     {
       "nome": "Gecko",
@@ -84,7 +91,8 @@
       "morada": "R. Dom António Valente da Fonseca, 5000-539 Vila Real",
       "instagram": "geckogamestorevr",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [41.2958, -7.7482]
     },
     {
       "nome": "GG Lounge",
@@ -92,7 +100,8 @@
       "morada": "Rua de São Pedro 52, Cave B, 3500-696 Viseu",
       "instagram": "gglounge_viseu",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [40.6571, -7.9138]
     },
     {
       "nome": "Gárgula Gaming",
@@ -100,7 +109,8 @@
       "morada": "Rua José Galhardo 5, loja 1, 1750-131 Lisboa",
       "instagram": "gargulatcg",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [38.7721, -9.1619]
     },
     {
       "nome": "Lotus Valley",
@@ -108,7 +118,8 @@
       "morada": "Rua Cândido dos Reis 122, 2630-233 Arruda dos Vinhos",
       "instagram": "lotusvalleystore",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [38.9838, -9.0779]
     },
     {
       "nome": "Magus",
@@ -120,7 +131,8 @@
       "morada": "Rua Mário Cesariny, Urb. Quinta da Maia, Loja 2, 4760-010 Vila Nova de Famalicão",
       "instagram": "magus_store",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [41.4081, -8.5152]
     },
     {
       "nome": "Mercadia Games",
@@ -131,7 +143,8 @@
       "morada": "Rua Cláudio Nunes 17A, 1500-174 Lisboa (Benfica)",
       "instagram": "mercadia.games2.0",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [38.7499, -9.2001]
     },
     {
       "nome": "Mulligan Faro",
@@ -139,7 +152,8 @@
       "morada": "Estrada de São Luís 70A, 8000-123 Faro",
       "instagram": "mulligan.games",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [37.0229, -7.9268]
     },
     {
       "nome": "Mulligan Portimão",
@@ -148,7 +162,8 @@
       "instagram": "mulligan.games",
       "facebook": "",
       "site": "",
-      "mapa": "https://maps.app.goo.gl/xGQWmtwEAwTN1tpw6"
+      "mapa": "https://maps.app.goo.gl/xGQWmtwEAwTN1tpw6",
+      "coords": [37.1378, -8.5401]
     },
     {
       "nome": "Mulligan Quarteira",
@@ -159,7 +174,8 @@
       "morada": "Rua Manuel Pontes Horta, lote 8 R/C, 8125 Quarteira",
       "instagram": "mulligan.games",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [37.0709, -8.1012]
     },
     {
       "nome": "My TCG Academia",
@@ -170,7 +186,8 @@
       "morada": "R. do Cascais 19, Fonte Grada, 2560-249 Torres Vedras",
       "instagram": "mytcgacademia",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [39.0918, -9.2588]
     },
     {
       "nome": "Nexus Point",
@@ -181,7 +198,8 @@
       "morada": "R. da Paz 6 Lj A, 2735-480 Agualva-Cacém",
       "instagram": "nexus.point.pt",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [38.7678, -9.2979]
     },
     {
       "nome": "Player's Spot",
@@ -193,7 +211,8 @@
       "morada": "Rua Prof. Joaquim Vicente França 85, 2830-298 Barreiro",
       "instagram": "players_spot",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [38.6601, -9.0738]
     },
     {
       "nome": "PlayHub",
@@ -205,7 +224,8 @@
       "instagram": "playhubfaro",
       "facebook": "",
       "site": "",
-      "mapa": "https://maps.app.goo.gl/oVPNasw6M4YQbtbDA"
+      "mapa": "https://maps.app.goo.gl/oVPNasw6M4YQbtbDA",
+      "coords": [37.0194, -7.9322]
     },
     {
       "nome": "Taberna Topdeck",
@@ -217,7 +237,8 @@
       "morada": "Rua do Brasil 98, 3030-775 Coimbra",
       "instagram": "tabernatopdeck",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [40.2021, -8.4108]
     },
     {
       "nome": "Templar Games",
@@ -225,7 +246,8 @@
       "morada": "Rua da Silva Magalhães 52, Tomar",
       "instagram": "templar_games",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [39.6021, -8.4098]
     },
     {
       "nome": "Templars Arena",
@@ -233,7 +255,8 @@
       "morada": "Rua Prof. João Batista Machado 30, Bloco D, Loja AB, 2635-631 Rio de Mouro",
       "instagram": "templarsarena",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [38.7659, -9.3251]
     },
     {
       "nome": "Versus Gamecenter",
@@ -241,7 +264,8 @@
       "morada": "Rua Conselheiro Lopo Vaz, Lote C, Loja A, 1800-142 Lisboa (Parque das Nações)",
       "instagram": "versusgamecenterpt",
       "facebook": "",
-      "site": "https://versusgamecenter.pt"
+      "site": "https://versusgamecenter.pt",
+      "coords": [38.7601, -9.1009]
     },
     {
       "nome": "Zenith",
@@ -253,7 +277,8 @@
       "morada": "Av. Marquês de Pombal, Galerias São José, 2410-152 Leiria",
       "instagram": "zenithgamestoreleiria",
       "facebook": "",
-      "site": "https://www.zenithgamestore.pt"
+      "site": "https://www.zenithgamestore.pt",
+      "coords": [39.7441, -8.8071]
     },
     {
       "nome": "ZukaCards",
@@ -265,7 +290,96 @@
       "morada": "Parque das Hortas 516C, 4810-025 Guimarães",
       "instagram": "zukacards",
       "facebook": "",
-      "site": ""
+      "site": "",
+      "coords": [41.4451, -8.2951]
     }
-  ]
+  ],
+  "localidades": {
+    "Lisboa": [38.7223, -9.1393],
+    "Porto": [41.1579, -8.6291],
+    "Aveiro": [40.6405, -8.6538],
+    "Beja": [38.0151, -7.8632],
+    "Braga": [41.5454, -8.4265],
+    "Bragança": [41.8061, -6.7567],
+    "Castelo Branco": [39.8222, -7.4909],
+    "Coimbra": [40.2033, -8.4103],
+    "Évora": [38.5714, -7.9135],
+    "Faro": [37.0194, -7.9322],
+    "Guarda": [40.5373, -7.2658],
+    "Leiria": [39.7436, -8.8071],
+    "Portalegre": [39.2967, -7.4285],
+    "Santarém": [39.2369, -8.685],
+    "Setúbal": [38.5244, -8.8882],
+    "Viana do Castelo": [41.6932, -8.8329],
+    "Vila Real": [41.3006, -7.7441],
+    "Viseu": [40.6566, -7.9125],
+    "Ponta Delgada": [37.7412, -25.6756],
+    "São Miguel": [37.7412, -25.6756],
+    "Angra do Heroísmo": [38.6551, -27.22],
+    "Funchal": [32.6669, -16.9241],
+    "Amadora": [38.7538, -9.2308],
+    "Reboleira": [38.7519, -9.2238],
+    "Arruda dos Vinhos": [38.9838, -9.0779],
+    "Benfica": [38.7499, -9.2001],
+    "Cascais": [38.6979, -9.4215],
+    "Ericeira": [38.9629, -9.4153],
+    "Linda-a-Velha": [38.7148, -9.2418],
+    "Loures": [38.8309, -9.1685],
+    "Mafra": [38.9369, -9.3277],
+    "Odivelas": [38.7932, -9.1838],
+    "Oeiras": [38.6973, -9.3086],
+    "Queluz": [38.7566, -9.2545],
+    "Rio de Mouro": [38.768, -9.327],
+    "Agualva-Cacém": [38.7678, -9.2979],
+    "Cacém": [38.7678, -9.2979],
+    "Sintra": [38.8029, -9.3817],
+    "Torres Vedras": [39.0918, -9.2588],
+    "Vila Franca de Xira": [38.9551, -8.9898],
+    "Alverca do Ribatejo": [38.896, -9.039],
+    "Carcavelos": [38.6911, -9.3367],
+    "Algés": [38.7027, -9.2286],
+    "Sacavém": [38.7944, -9.105],
+    "Almada": [38.679, -9.1569],
+    "Barreiro": [38.6601, -9.0738],
+    "Seixal": [38.6409, -9.1016],
+    "Montijo": [38.7068, -8.9739],
+    "Moita": [38.6508, -8.9906],
+    "Palmela": [38.569, -8.9012],
+    "Sesimbra": [38.4445, -9.1015],
+    "Corroios": [38.633, -9.153],
+    "Avintes": [41.1079, -8.5562],
+    "Vila Nova de Gaia": [41.1239, -8.6118],
+    "Matosinhos": [41.1844, -8.6963],
+    "Maia": [41.2357, -8.6199],
+    "Gondomar": [41.1444, -8.532],
+    "Valongo": [41.1886, -8.498],
+    "Póvoa de Varzim": [41.3833, -8.7608],
+    "Vila do Conde": [41.3533, -8.7473],
+    "Paredes": [41.2054, -8.3304],
+    "Penafiel": [41.2083, -8.2833],
+    "Santo Tirso": [41.3427, -8.4775],
+    "Vila Nova de Famalicão": [41.4079, -8.5198],
+    "Guimarães": [41.4425, -8.2918],
+    "Barcelos": [41.5388, -8.6151],
+    "Quarteira": [37.0709, -8.1012],
+    "Portimão": [37.1386, -8.5378],
+    "Loulé": [37.1377, -8.0197],
+    "Albufeira": [37.0891, -8.2479],
+    "Lagos": [37.1028, -8.673],
+    "Olhão": [37.026, -7.8411],
+    "Tavira": [37.1271, -7.6506],
+    "Torres Novas": [39.4813, -8.5395],
+    "Entroncamento": [39.4646, -8.4686],
+    "Tomar": [39.6021, -8.4098],
+    "Abrantes": [39.4667, -8.2],
+    "Caldas da Rainha": [39.4036, -9.1386],
+    "Marinha Grande": [39.7495, -8.9318],
+    "Figueira da Foz": [40.1486, -8.8691],
+    "Covilhã": [40.2806, -7.5045],
+    "Ílhavo": [40.6005, -8.6697],
+    "Ovar": [40.8597, -8.6253],
+    "Santa Maria da Feira": [40.9268, -8.5426],
+    "Espinho": [41.0076, -8.641],
+    "Chaves": [41.7404, -7.4706]
+  }
 }

@@ -246,6 +246,24 @@ const byFormatOrder = (a, b) => formatRank(a) - formatRank(b) || a.localeCompare
 // Cada filtro guarda um conjunto de «fichas». Cada torneio tem uma ficha por filtro; passa se o filtro
 // estiver vazio ou se a sua ficha estiver escolhida. Um grupo (Portugal, RCQ) representa todas as fichas filhas.
 const sel = { format: new Set(), place: new Set(), circuit: new Set() };
+
+/* ---------- Perto de mim: distância à loja (coordenadas aproximadas da ficha das lojas) ----------
+   A localização fica só neste browser: não vai para o endereço, para o servidor nem para lado nenhum. */
+let near = null; // { lat, lon, km }
+const NEAR_KM = [25, 50, 100, 200];
+function coordsOf(e) {
+  if (e.scope !== 'portugal') return null;
+  return storeInfo(e)?.coords || PLACE_COORDS.get(normalize(e.localidade || '')) || null;
+}
+function distanceKm(e) {
+  const c = near && coordsOf(e);
+  if (!c) return null;
+  const rad = x => x * Math.PI / 180, R = 6371;
+  const dLat = rad(c[0] - near.lat), dLon = rad(c[1] - near.lon);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(near.lat)) * Math.cos(rad(c[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+const kmText = d => (d < 1.5 ? 'a menos de 2 km' : `a ${Math.round(d)} km`);
 const PLACEHOLDER = { format: 'Formato', place: 'Onde', circuit: 'Tipo' };
 let trees = { format: [], place: [], circuit: [] };
 const TOKEN = {
@@ -419,6 +437,7 @@ function matches(e, q, skip) {
   const on = k => k !== skip && sel[k].size;
   if (!showPast && isPastEvent(e)) return false;
   if (!matchesQuery(e, q)) return false;
+  if (near && skip !== 'near') { const d = distanceKm(e); if (d == null || d > near.km) return false; }
   if (on('circuit') && !sel.circuit.has(TOKEN.circuit(e))) return false;
   // Datas informativas: sem filtro de local; com filtro de formato só as que têm formato (pré-releases → Limited).
   if (isInfo(e)) return !on('place') && (!on('format') || (!!e.formato && sel.format.has(TOKEN.format(e))));
@@ -474,7 +493,9 @@ function rowHtml(e, { inStore = false } = {}) {
   const multi = e.dateStart !== e.dateEnd;
   const n = spanDays(e);
   const range = multi ? `<span class="range-pill">${esc(rangeLabel(e, true))} · ${n} dias</span>` : '';
-  const placeHtml = (e.evento && !inStore ? `<span class="evento-of">${esc(e.evento)}</span>${place ? ' · ' : ''}` : '') + (place ? esc(place) + flagHtml(e) : '');
+  const dist = !inStore && distanceKm(e);
+  const placeHtml = (e.evento && !inStore ? `<span class="evento-of">${esc(e.evento)}</span>${place ? ' · ' : ''}` : '') + (place ? esc(place) + flagHtml(e) : '')
+    + (dist != null && dist !== false ? `<span class="near-km"> · ${esc(kmText(dist))}</span>` : '');
   const meta = [inStore ? '' : `<b>${esc(fmt || 'Formato a confirmar')}</b>`, wp && esc(wp), placeHtml].filter(Boolean).join('  ·  ');
   // Computador (pedido do Mário, 25/11): formato e hora/preço numa linha por baixo da etiqueta, sem 3.ª coluna.
   // Formato sozinho numa linha e, por baixo, hora · preço (escolha do Mário, 25/11).
@@ -507,7 +528,7 @@ function milestoneHtml(m, kind) {
 }
 
 function milestoneVisible(m) {
-  if (sel.format.size || sel.place.size || $('#search').value.trim()) return false;
+  if (near || sel.format.size || sel.place.size || $('#search').value.trim()) return false;
   if (!sel.circuit.size) return true;
   return m.circuit === 'RCQ' ? (m.ronda ? sel.circuit.has('RCQ:' + m.ronda + (m.season ? ' ' + m.season : '')) : [...sel.circuit].some(v => v.startsWith('RCQ:'))) : sel.circuit.has('type:' + m.circuit);
 }
@@ -598,6 +619,7 @@ function activeChips() {
   }
   const q = $('#search').value.trim();
   if (q) chips.push({ label: `«${q}»`, search: true });
+  if (near) chips.push({ label: `Até ${near.km} km de ti`, near: true });
   return chips;
 }
 function renderEvents() {
@@ -609,7 +631,8 @@ function renderEvents() {
   if (generatedAt) { ago.textContent = `· actualizado ${agoText(generatedAt)}`; ago.title = `Última actualização: ${generatedStamp}`; }
   renderQuick();
   // «Limpar filtros» só aparece quando há algum filtro ou pesquisa activa.
-  $('#reset').hidden = !hasFilters() && !$('#search').value.trim();
+  $('#reset').hidden = !hasFilters() && !$('#search').value.trim() && !near;
+  renderNear();
   for (const key of Object.keys(sel)) renderPanel(key);
   syncFiltersToUrl();
   if (!filtered.length) {
@@ -660,8 +683,10 @@ function storeKeyFor(name, city) {
 const storeKey = e => (e.scope === 'portugal' ? storeKeyFor(e.loja, e.localidade) : null);
 // Ficha das lojas (data/stores.json): morada e redes sociais por defeito; o calendário prevalece.
 const STORE_INFO = new Map();
-function loadStoreInfo(list) {
+const PLACE_COORDS = new Map();
+function loadStoreInfo(list, places) {
   for (const s of list || []) for (const n of [s.nome, ...(s.aliases || [])]) { const k = storeKeyFor(n, s.localidade); if (k) STORE_INFO.set(k, s); }
+  for (const [name, c] of Object.entries(places || {})) PLACE_COORDS.set(normalize(name), c);
 }
 const storeInfo = e => STORE_INFO.get(storeKey(e)) || null;
 const looksLikeAddress = v => /\d/.test(v || '') && /,/.test(v || '');
@@ -1056,6 +1081,7 @@ eventsEl.addEventListener('click', ev => {
   if (!chip) return;
   const c = emptyChips[+chip.dataset.chip];
   if (c.search) $('#search').value = '';
+  else if (c.near) near = null;
   else c.values.forEach(v => sel[c.key].delete(v));
   renderEvents();
 });
@@ -1070,7 +1096,32 @@ function swapSearch(from, to) {
   if (to === 'winners') { input.value = winQuery; input.placeholder = SEARCH_PH.winners; }
   else if (from === 'winners') { input.value = agendaQuery; input.placeholder = SEARCH_PH.agenda; }
 }
-document.getElementById('reset').addEventListener('click', () => { document.getElementById('search').value = ''; Object.values(sel).forEach(x => x.clear()); renderEvents(); });
+document.getElementById('reset').addEventListener('click', () => { document.getElementById('search').value = ''; Object.values(sel).forEach(x => x.clear()); near = null; renderEvents(); });
+
+/* Botão «Perto de mim» (por cima da lista): pede a localização uma vez; depois escolhe-se a distância. */
+const nearBox = document.getElementById('near');
+function renderNear() {
+  if (!nearBox) return;
+  nearBox.classList.toggle('active', !!near);
+  nearBox.querySelector('.near-on').hidden = !!near;
+  nearBox.querySelector('.near-set').hidden = !near;
+  if (near) nearBox.querySelector('select').value = String(near.km);
+}
+nearBox?.querySelector('.near-on').addEventListener('click', ev => {
+  const btn = ev.currentTarget, msg = nearBox.querySelector('.near-msg');
+  if (!navigator.geolocation) { msg.textContent = 'Este browser não dá a localização.'; return; }
+  btn.disabled = true; msg.textContent = 'A obter a localização…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    btn.disabled = false; msg.textContent = '';
+    near = { lat: pos.coords.latitude, lon: pos.coords.longitude, km: 50 };
+    renderEvents();
+  }, err => {
+    btn.disabled = false;
+    msg.textContent = err && err.code === 1 ? 'Sem autorização para usar a localização.' : 'Não foi possível obter a localização.';
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+});
+nearBox?.querySelector('select').addEventListener('change', ev => { if (near) { near.km = +ev.target.value; renderEvents(); } });
+nearBox?.querySelector('.near-off').addEventListener('click', () => { near = null; renderEvents(); nearBox.querySelector('.near-on').focus(); });
 document.getElementById('share-filters').addEventListener('click', async ev => {
   const btn = ev.currentTarget, msg = await shareLink(location.origin + location.pathname + '?' + currentParams().toString(), 'Torneios MTG Portugal');
   if (msg) { btn.textContent = msg; setTimeout(() => { btn.textContent = 'Partilhar filtros'; }, 2000); }
@@ -1212,7 +1263,7 @@ async function loadJson(url) {
 
 async function init() {
   // A ficha das lojas carrega em paralelo e fica pronta antes da agenda aparecer.
-  const storesReady = loadJson('data/stores.json').then(s => loadStoreInfo(s.lojas)).catch(err => console.warn('Ficha das lojas indisponível', err));
+  const storesReady = loadJson('data/stores.json').then(s => { loadStoreInfo(s.lojas, s.localidades); if (near) renderEvents(); }).catch(err => console.warn('Ficha das lojas indisponível', err));
   try {
     const data = await loadJson('data/events.json');
     events = data.events || [];

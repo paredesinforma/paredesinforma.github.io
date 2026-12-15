@@ -15,7 +15,7 @@ const LOCALITIES = {
   'Ponta Delgada': 'Açores', 'Ribeira Grande': 'Açores', 'Angra do Heroísmo': 'Açores', 'Funchal': 'Madeira',
   // Lisboa
   'Amadora': 'Lisboa', 'Arruda dos Vinhos': 'Lisboa', 'Benfica': 'Lisboa', 'Cascais': 'Lisboa',
-  'Ericeira': 'Lisboa', 'Linda-a-Velha': 'Lisboa', 'Loures': 'Lisboa', 'Mafra': 'Lisboa',
+  'Ericeira': 'Lisboa', 'Venda do Pinheiro': 'Lisboa', 'Linda-a-Velha': 'Lisboa', 'Loures': 'Lisboa', 'Mafra': 'Lisboa',
   'Odivelas': 'Lisboa', 'Oeiras': 'Lisboa', 'Queluz': 'Lisboa', 'Rio de Mouro': 'Lisboa',
   'Sintra': 'Lisboa', 'Torres Vedras': 'Lisboa', 'Vila Franca de Xira': 'Lisboa',
   'Alverca do Ribatejo': 'Lisboa', 'Carcavelos': 'Lisboa', 'Algés': 'Lisboa', 'Sacavém': 'Lisboa',

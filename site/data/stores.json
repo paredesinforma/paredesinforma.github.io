@@ -2,6 +2,19 @@
   "_info": "Ficha das lojas: dados estáticos usados por defeito no site (morada, Instagram, Facebook, site, mapa). O que estiver no Google Calendar prevalece. «localidade» tem de ser igual à LOCALIDADE do calendário; «aliases» são outros nomes usados no campo LOJA. Instagram/Facebook: só o nome da conta ou o endereço completo. «mapa» (opcional): link do Google Maps, usado no botão «Ver no mapa» em vez da pesquisa pela morada. «coords» (opcional): [latitude, longitude] aproximadas da loja, para «Perto de mim». «localidades»: coordenadas aproximadas do centro de cada localidade, usadas quando a loja não está na ficha.",
   "lojas": [
     {
+      "nome": "AdCard Collectibles",
+      "aliases": [
+        "AdCard",
+        "AdCards Collectibles"
+      ],
+      "localidade": "Venda do Pinheiro",
+      "morada": "Rua Padre Alfredo Fernandes de Brito 20, 2665-554 Venda do Pinheiro",
+      "instagram": "adcard_collectibles",
+      "facebook": "",
+      "site": "https://adcardcollectibles.com",
+      "coords": [38.905, -9.241]
+    },
+    {
       "nome": "Arena Porto",
       "localidade": "Porto",
       "morada": "Rua de Santa Catarina 801, 4000-454 Porto",
@@ -165,7 +178,10 @@
       "instagram": "mercadia_sul",
       "facebook": "",
       "site": "https://linktr.ee/Mercadia_Sul",
-      "coords": [38.679, -9.1569]
+      "coords": [38.679, -9.1569],
+      "aliases": [
+        "Guildpact"
+      ]
     },
     {
       "nome": "Mulligan Faro",
@@ -529,6 +545,7 @@
     "Santa Maria da Feira": [40.9268, -8.5426],
     "Espinho": [41.0076, -8.641],
     "Chaves": [41.7404, -7.4706],
-    "Ribeira Grande": [37.8215, -25.52]
+    "Ribeira Grande": [37.8215, -25.52],
+    "Venda do Pinheiro": [38.905, -9.241]
   }
 }

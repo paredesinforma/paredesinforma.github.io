@@ -566,3 +566,25 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .results-more{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0 4px}
 .result .num:empty{visibility:hidden}
 @media(max-width:760px){.win-seasons{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.win-seasons::-webkit-scrollbar{display:none}.meta-wrap .stat-name{white-space:normal;overflow:visible}}
+/* Mapa (15/12): Portugal desenhado pelo site; um ponto por loja. */
+.map-toggle[aria-pressed=true]{color:var(--text);border-color:var(--text)}
+.pt-wrap{display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:20px;align-items:start;margin:16px 0}
+.pt-map{width:100%;height:auto;max-height:70vh}
+.pt-land{fill:var(--surface);stroke:var(--line);stroke-width:1.2;vector-effect:non-scaling-stroke}.pt-dot circle,.pt-me,.pt-radius{vector-effect:non-scaling-stroke}
+.pt-islands rect{fill:var(--surface);stroke:var(--line)}
+.pt-islands text{font-size:9px;fill:var(--muted);text-anchor:middle}.pt-islands .pt-isl{font-size:8px}
+.pt-dot{cursor:pointer;outline:none}
+.pt-dot circle{fill:var(--accent);fill-opacity:.85;stroke:var(--paper);stroke-width:1.5}
+.pt-dot text{font-weight:700;fill:var(--paper);text-anchor:middle;pointer-events:none}
+.pt-dot.on circle,.pt-dot:focus-visible circle,.pt-dot:hover circle{fill-opacity:1;stroke:var(--text);stroke-width:2}
+.pt-me{fill:#e0663a;stroke:var(--paper);stroke-width:2.5;pointer-events:none}
+.pt-radius{fill:#e0663a;fill-opacity:.08;stroke:#e0663a;stroke-opacity:.5;stroke-dasharray:3 3}
+.pt-side{min-width:0}
+.pt-hint,.pt-note{font-size:13.5px;color:var(--secondary);margin:4px 0 10px}.pt-note{font-size:12.5px;color:var(--muted)}
+.pt-store h3{font-size:17px;margin:0 0 10px}.pt-store h3 span{font-size:13px;font-weight:500;color:var(--secondary)}
+.pt-ev{display:flex;gap:10px;width:100%;text-align:left;padding:9px 10px;margin:0 0 6px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.pt-ev b{flex:none;min-width:92px;font-size:13px}.pt-ev span{color:var(--secondary)}
+.pt-ev:hover{border-color:var(--text)}
+@media(max-width:760px){.pt-wrap{grid-template-columns:1fr}.pt-map{max-height:62vh}}
+.pt-dot.many circle{fill:var(--text);fill-opacity:.82}
+.pt-store+.pt-store{margin-top:16px}

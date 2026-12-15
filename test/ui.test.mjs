@@ -1363,3 +1363,18 @@ test('22e. vencedores: lista em páginas de 20, RC só uma vez numa round, sem �
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('22f. mapa: botão Mapa/Lista, um ponto por loja (ou grupo), tocar mostra os torneios', { skip }, async () => {
+  const page = await open({ width: 390 });
+  await page.eval(`(() => { STORE_INFO.clear(); loadStoreInfo([{ nome: 'Loja A', localidade: 'Porto', coords: [41.15, -8.61] }, { nome: 'Loja B', localidade: 'Faro', coords: [37.02, -7.93] }], {});
+    events = [['a1','Loja A','Porto','2027-01-10'],['a2','Loja A','Porto','2027-02-10'],['b1','Loja B','Faro','2027-03-10']].map(([id, loja, localidade, d]) => ({ id, title: 'RCQ Standard - ' + loja, loja, localidade, scope: 'portugal', typeKey: 'rcq', tipo: 'RCQ', formato: 'Standard', dateStart: d, dateEnd: d, allDay: true }));
+    document.getElementById('map-toggle').click(); })()`);
+  const a = await page.eval(`({ dots: document.querySelectorAll('.pt-dot').length, label: document.getElementById('map-toggle').textContent.trim(), rows: document.querySelectorAll('.event-row').length })`);
+  assert.deepEqual(a, { dots: 2, label: 'Lista', rows: 0 });
+  await page.eval(`document.querySelector('.pt-dot[data-store^="Loja A"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+  assert.equal(await page.eval(`document.querySelectorAll('.pt-store .pt-ev').length`), 2);
+  await page.eval(`document.getElementById('map-toggle').click()`);
+  assert.equal(await page.eval(`document.querySelectorAll('.event-row').length`), 3, 'volta à lista');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

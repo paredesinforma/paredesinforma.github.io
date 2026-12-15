@@ -635,6 +635,7 @@ function renderEvents() {
   renderNear();
   for (const key of Object.keys(sel)) renderPanel(key);
   syncFiltersToUrl();
+  if (!filtered.length && mapMode) { eventsEl.innerHTML = mapHtml([]); return; }
   if (!filtered.length) {
     $('#month-jump').innerHTML = '<option value="">Ir para mês…</option>';
     // Estado vazio: mostra os filtros activos como botões que se tiram um a um, e esconde «Partilhar filtros».
@@ -655,6 +656,7 @@ function renderEvents() {
   $('#month-jump').innerHTML = '<option value="">Ir para mês…</option>' + sortedKeys.map(k => opt(months, k)).join('')
     + (pastPart ? `<optgroup label="Passados">${pastPart.sortedKeys.map(k => opt(pastPart.months, k).replace('value="', 'value="p')).join('')}</optgroup>` : '');
   eventsEl.innerHTML = html + (pastPart ? `<section class="past-section" aria-label="Eventos passados"><h2 class="past-heading">Eventos passados <span>do mais recente para o mais antigo</span></h2>${pastPart.html}</section>` : '');
+  if (mapMode) eventsEl.innerHTML = mapHtml(upcoming);
 }
 
 eventsEl.addEventListener('click', ev => {
@@ -1097,6 +1099,76 @@ function swapSearch(from, to) {
   else if (from === 'winners') { input.value = agendaQuery; input.placeholder = SEARCH_PH.agenda; }
 }
 document.getElementById('reset').addEventListener('click', () => { document.getElementById('search').value = ''; Object.values(sel).forEach(x => x.clear()); near = null; renderEvents(); });
+
+/* ---------- Mapa (fase 2 do «Perto de mim», 15/12): Portugal desenhado pelo site, um ponto por loja ----------
+   Sem serviços externos: contorno simplificado de Portugal continental + Açores e Madeira num quadro à parte.
+   Mostra os torneios que passam nos filtros activos; tocar num ponto mostra os torneios dessa loja. */
+let mapMode = false, mapSel = null;
+const PT_OUTLINE = [[-8.87,41.87],[-8.64,42.03],[-8.48,42.08],[-8.26,42.15],[-8.08,42.03],[-8.2,41.9],[-7.9,41.88],[-7.6,41.88],[-7.45,41.93],[-7.2,41.98],[-6.95,41.95],[-6.75,41.98],[-6.55,41.95],[-6.27,41.65],[-6.19,41.58],[-6.5,41.25],[-6.93,41.03],[-6.8,40.85],[-6.83,40.6],[-6.86,40.45],[-6.95,40.25],[-6.87,40.02],[-7.02,39.67],[-7.5,39.65],[-7.38,39.4],[-7.25,39.28],[-7.03,38.98],[-7.1,38.88],[-7.2,38.75],[-7.3,38.45],[-7.3,38.2],[-7.05,38.2],[-6.95,38.13],[-7.25,37.98],[-7.5,37.55],[-7.41,37.17],[-7.93,36.98],[-8.25,37.08],[-8.54,37.12],[-8.67,37.09],[-8.99,37.0],[-8.8,37.4],[-8.88,37.95],[-8.89,38.48],[-9.21,38.41],[-9.24,38.64],[-9.16,38.68],[-9.0,38.66],[-8.93,38.78],[-8.99,38.9],[-9.08,38.8],[-9.09,38.73],[-9.2,38.69],[-9.42,38.69],[-9.5,38.78],[-9.4,39.37],[-9.08,39.6],[-8.9,40.15],[-8.75,40.64],[-8.65,41.0],[-8.68,41.15],[-8.77,41.38],[-8.85,41.7]];
+const MAP = { w: 360, h: 520, lon0: -10.3, lat0: 42.25, sx: 360 / 4.25, sy: 520 / 5.35 };
+const mapXY = ([lat, lon]) => [(lon - MAP.lon0) * MAP.sx, (MAP.lat0 - lat) * MAP.sy];
+// Ilhas: quadro no canto inferior esquerdo, posição fixa por arquipélago.
+const islandXY = c => (c[1] < -20 ? [34, 448] : c[1] < -15 ? [34, 494] : null);
+function mapHtml(list) {
+  const tournaments = list.filter(e => !isInfo(e));
+  const byStore = new Map();
+  let without = 0;
+  for (const e of tournaments) {
+    const c = coordsOf(e);
+    if (!c) { without++; continue; }
+    const k = storeInfo(e)?.nome || `${e.loja || e.title}|${e.localidade || ''}`;
+    if (!byStore.has(k)) byStore.set(k, { name: storeInfo(e)?.nome || e.loja || e.title, place: e.localidade || '', c, events: [] });
+    byStore.get(k).events.push(e);
+  }
+  const pts = [...byStore.values()].map(p => ({ ...p, xy: islandXY(p.c) || mapXY(p.c) })).sort((a, b) => b.events.length - a.events.length);
+  const path = 'M' + PT_OUTLINE.map(([lon, lat]) => mapXY([lat, lon]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z';
+  const me = near && near.lon > -10.3 ? mapXY([near.lat, near.lon]) : null; // nas ilhas: mapa inteiro
+  const radius = near ? near.km / 111 * MAP.sy : 0;
+  // «Perto de mim»: aproxima o mapa à zona do raio (os pontos e o texto mantêm o tamanho no ecrã).
+  let vb = [0, 0, MAP.w, MAP.h];
+  if (me) {
+    const half = Math.max(radius * 1.25, 18), hh = half * MAP.h / MAP.w;
+    if (half * 2 < MAP.w) vb = [me[0] - half, me[1] - hh, half * 2, hh * 2];
+  }
+  const k = MAP.w / vb[2];
+  const r = n => (5 + Math.min(9, Math.sqrt(n) * 2.4)) / k;
+  // Lojas muito próximas no ecrã (ex.: Lisboa) juntam-se num só ponto com o total; tocar mostra todas.
+  const groups = [];
+  for (const p of pts) {
+    const g = groups.find(g => Math.hypot(g.xy[0] - p.xy[0], g.xy[1] - p.xy[1]) * k < (k > 1 ? 9 : 16));
+    if (g) { g.stores.push(p); const n = g.stores.length; g.xy = [(g.xy[0] * (n - 1) + p.xy[0]) / n, (g.xy[1] * (n - 1) + p.xy[1]) / n]; }
+    else groups.push({ xy: [...p.xy], stores: [p] });
+  }
+  for (const g of groups) { g.n = g.stores.reduce((a, p) => a + p.events.length, 0); g.id = g.stores.map(p => p.name + '|' + p.place).sort().join('§'); }
+  const sel = groups.find(g => g.id === mapSel || g.stores.some(p => p.name + '|' + p.place === mapSel));
+  const label = g => g.stores.length > 1 ? `${plural(g.stores.length, 'loja', 'lojas')}, ${plural(g.n, 'torneio', 'torneios')}` : `${g.stores[0].name}, ${plural(g.n, 'torneio', 'torneios')}`;
+  const svg = `<svg class="pt-map" viewBox="${vb.map(v => v.toFixed(1)).join(' ')}" role="img" aria-label="Mapa de Portugal com ${plural(pts.length, 'loja', 'lojas')}">
+    <path class="pt-land" d="${path}"/>
+    ${k > 1 ? '' : `<g class="pt-islands"><rect x="4" y="404" width="60" height="112" rx="6"/><text class="pt-isl" x="34" y="430">Açores</text><text class="pt-isl" x="34" y="476">Madeira</text></g>`}
+    ${me ? `<circle class="pt-radius" cx="${me[0].toFixed(1)}" cy="${me[1].toFixed(1)}" r="${radius.toFixed(1)}"/>` : ''}
+    ${groups.map(g => `<g class="pt-dot${g.stores.length > 1 ? ' many' : ''}${sel === g ? ' on' : ''}" data-store="${esc(g.id)}" tabindex="0" role="button" aria-label="${esc(label(g))}"><circle cx="${g.xy[0].toFixed(1)}" cy="${g.xy[1].toFixed(1)}" r="${r(g.n).toFixed(1)}"/>${g.n > 1 ? `<text x="${g.xy[0].toFixed(1)}" y="${(g.xy[1] + 3.5 / k).toFixed(2)}" font-size="${(9 / k).toFixed(2)}">${g.n}</text>` : ''}</g>`).join('')}
+    ${me ? `<circle class="pt-me" cx="${me[0].toFixed(1)}" cy="${me[1].toFixed(1)}" r="${(5 / k).toFixed(2)}"/>` : ''}
+  </svg>`;
+  const storeBlock = p => `<div class="pt-store"><h3>${esc(p.name)}${p.place && !normalize(p.name).includes(normalize(p.place)) ? ` <span>${esc(p.place)}</span>` : ''}</h3>${p.events.sort((a, b) => a.dateStart.localeCompare(b.dateStart)).map(e => `<button type="button" class="pt-ev" data-id="${esc(e.id)}"><b>${esc(formatDate(e.dateStart))}</b><span>${esc(displayName(e) === p.name ? (e.tipo + (e.formato ? ' · ' + e.formato : '')) : displayName(e))}</span></button>`).join('')}</div>`;
+  const side = sel
+    ? sel.stores.map(storeBlock).join('')
+    : `<p class="pt-hint">${pts.length ? `${plural(pts.length, 'loja', 'lojas')} com torneios. Toca num ponto para ver os torneios.` : 'Nenhum torneio em Portugal com estes filtros.'}</p>`;
+  return `<div class="pt-wrap">${svg}<div class="pt-side">${side}${without ? `<p class="pt-note">${plural(without, 'torneio', 'torneios')} fora do mapa (internacionais ou sem local).</p>` : ''}</div></div>`;
+}
+eventsEl.addEventListener('click', ev => {
+  const dot = ev.target.closest('.pt-dot');
+  if (dot) { mapSel = mapSel === dot.dataset.store ? null : dot.dataset.store; renderEvents(); }
+});
+eventsEl.addEventListener('keydown', ev => {
+  const dot = ev.target.closest('.pt-dot');
+  if (dot && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); dot.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+});
+document.getElementById('map-toggle')?.addEventListener('click', ev => {
+  mapMode = !mapMode; mapSel = null;
+  ev.currentTarget.setAttribute('aria-pressed', String(mapMode));
+  ev.currentTarget.querySelector('.mt-label').textContent = mapMode ? 'Lista' : 'Mapa';
+  renderEvents();
+});
 
 /* Botão «Perto de mim» (por cima da lista): pede a localização uma vez; depois escolhe-se a distância. */
 const nearBox = document.getElementById('near');

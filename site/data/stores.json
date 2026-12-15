@@ -36,6 +36,18 @@
       "coords": [38.7702, -9.3288]
     },
     {
+      "nome": "Darksteel",
+      "aliases": [
+        "Darksteel - Gamestore"
+      ],
+      "localidade": "Ericeira",
+      "morada": "Largo Figueiredo Cardoso 14, 2655-281 Ericeira",
+      "instagram": "darksteel.gamestore",
+      "facebook": "",
+      "site": "",
+      "coords": [38.9634, -9.4167]
+    },
+    {
       "nome": "Drawstep",
       "localidade": "Braga",
       "morada": "Rua da Fundação Calouste Gulbenkian 91, 4710-394 Braga",
@@ -82,6 +94,15 @@
       "coords": [40.6382, -8.6479]
     },
     {
+      "nome": "Gárgula Gaming",
+      "localidade": "Lisboa",
+      "morada": "Rua José Galhardo 5, loja 1, 1750-131 Lisboa",
+      "instagram": "gargulatcg",
+      "facebook": "",
+      "site": "",
+      "coords": [38.7721, -9.1619]
+    },
+    {
       "nome": "Gecko",
       "aliases": [
         "Gecko Gamestore",
@@ -102,15 +123,6 @@
       "facebook": "",
       "site": "",
       "coords": [40.6571, -7.9138]
-    },
-    {
-      "nome": "Gárgula Gaming",
-      "localidade": "Lisboa",
-      "morada": "Rua José Galhardo 5, loja 1, 1750-131 Lisboa",
-      "instagram": "gargulatcg",
-      "facebook": "",
-      "site": "",
-      "coords": [38.7721, -9.1619]
     },
     {
       "nome": "Lotus Valley",
@@ -147,6 +159,15 @@
       "coords": [38.7499, -9.2001]
     },
     {
+      "nome": "Mercadia Sul",
+      "localidade": "Almada",
+      "morada": "Rua Manuel da Fonseca 12, Almada",
+      "instagram": "mercadia_sul",
+      "facebook": "",
+      "site": "https://linktr.ee/Mercadia_Sul",
+      "coords": [38.679, -9.1569]
+    },
+    {
       "nome": "Mulligan Faro",
       "localidade": "Faro",
       "morada": "Estrada de São Luís 70A, 8000-123 Faro",
@@ -176,6 +197,15 @@
       "facebook": "",
       "site": "",
       "coords": [37.0709, -8.1012]
+    },
+    {
+      "nome": "Multiverse Geek House",
+      "localidade": "Entroncamento",
+      "morada": "Praça da República 12, R/C Dto., 2330-079 Entroncamento",
+      "instagram": "multiversegeekhouse",
+      "facebook": "",
+      "site": "https://linkme.bio/multiversegeekhouse",
+      "coords": [39.461, -8.469]
     },
     {
       "nome": "My TCG Academia",
@@ -228,6 +258,15 @@
       "coords": [37.0194, -7.9322]
     },
     {
+      "nome": "PTMERCH",
+      "localidade": "Queluz",
+      "morada": "Rua Padre Alberto Neto Simões Dias 6 B, 2745-049 Queluz",
+      "instagram": "ptmerchgaming",
+      "facebook": "",
+      "site": "https://ptmerch.com",
+      "coords": [38.7566, -9.2545]
+    },
+    {
       "nome": "Taberna Topdeck",
       "aliases": [
         "Taberna TopDeck",
@@ -259,6 +298,64 @@
       "coords": [38.7659, -9.3251]
     },
     {
+      "nome": "The Lotus Market",
+      "aliases": [
+        "Lotus Market"
+      ],
+      "localidade": "Lisboa",
+      "morada": "Av. Almirante Reis 193, 1000-048 Lisboa",
+      "instagram": "the_lotus_market",
+      "facebook": "",
+      "site": "",
+      "coords": [38.733, -9.135]
+    },
+    {
+      "nome": "Triplace Games",
+      "aliases": [
+        "Triplace"
+      ],
+      "localidade": "Setúbal",
+      "morada": "Rua do Mirante 11-A, R/C, 2910-609 Setúbal",
+      "instagram": "triplacegames",
+      "facebook": "",
+      "site": "https://www.triplacegames.com",
+      "coords": [38.529, -8.884]
+    },
+    {
+      "nome": "Valquiria",
+      "aliases": [
+        "Valquíria",
+        "Valquiria - Loja de Cultura POP"
+      ],
+      "localidade": "Torres Novas",
+      "morada": "Rua da Várzea 40, 2350-433 Torres Novas",
+      "instagram": "valquiria.pt",
+      "facebook": "",
+      "site": "",
+      "coords": [39.479, -8.541]
+    },
+    {
+      "nome": "Vault 01",
+      "aliases": [
+        "Vault01"
+      ],
+      "localidade": "Santarém",
+      "morada": "Rua Capelo e Ivens 102, 2000-039 Santarém",
+      "instagram": "vault01.str",
+      "facebook": "Vault01",
+      "site": "https://bio.site/Vault01",
+      "coords": [39.2365, -8.6855]
+    },
+    {
+      "nome": "Ventura Games",
+      "localidade": "Barreiro",
+      "morada": "Av. Alfredo da Silva 13, r/c Loja, 2830-302 Barreiro",
+      "instagram": "venturacardgames",
+      "facebook": "",
+      "site": "https://www.venturacardgames.com",
+      "coords": [38.657, -9.076]
+    },
+    {
       "nome": "Versus Gamecenter",
       "localidade": "Lisboa",
       "morada": "Rua Conselheiro Lopo Vaz, Lote C, Loja A, 1800-142 Lisboa (Parque das Nações)",
@@ -266,6 +363,57 @@
       "facebook": "",
       "site": "https://versusgamecenter.pt",
       "coords": [38.7601, -9.1009]
+    },
+    {
+      "nome": "Versus Gamecenter Algés",
+      "aliases": [
+        "Versus Algés"
+      ],
+      "localidade": "Algés",
+      "morada": "Av. Bombeiros Voluntários de Algés 68B, 1495-023 Algés",
+      "instagram": "versusgamecenterpt",
+      "facebook": "",
+      "site": "https://versusgamecenter.pt",
+      "coords": [38.701, -9.229]
+    },
+    {
+      "nome": "Voidsummon",
+      "aliases": [
+        "VoidSummon",
+        "VoidSummon Tcg"
+      ],
+      "localidade": "Viana do Castelo",
+      "morada": "Rua Manuel Espregueira 204/206, Loja A, 4900-318 Viana do Castelo",
+      "instagram": "voidsummon",
+      "facebook": "",
+      "site": "",
+      "coords": [41.6935, -8.83]
+    },
+    {
+      "nome": "Vulcana - Craft Brewery & Taproom",
+      "aliases": [
+        "Vulcana"
+      ],
+      "localidade": "São Miguel",
+      "morada": "Rua da Carpintaria 16, 9600-570 Ribeira Grande (Açores)",
+      "instagram": "vulcanacerveja",
+      "facebook": "",
+      "site": "https://vulcana.pt",
+      "coords": [37.8215, -25.52]
+    },
+    {
+      "nome": "Weatherlight Games",
+      "aliases": [
+        "Weatherlight",
+        "Weatherlight Games and Collectibles",
+        "Weatherlight Games & Collectibles"
+      ],
+      "localidade": "Évora",
+      "morada": "Rua Frei José Maria Évora 2, 7005-459 Évora",
+      "instagram": "weatherlightgames",
+      "facebook": "",
+      "site": "https://www.weatherlightgames.pt",
+      "coords": [38.5665, -7.9155]
     },
     {
       "nome": "Zenith",

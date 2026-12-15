@@ -402,3 +402,39 @@ test('VAGAS: ainda é lida do calendário (não estraga o campo anterior) mas j�
   assert.ok(!PUBLIC_FIELDS.includes('vagas'));
   assert.equal('vagas' in toPublic(e), false);
 });
+
+// ---------- Páginas de partilha (pré-visualização no WhatsApp) ----------
+import { sharePage, shareDescription, shareDate } from '../scripts/lib/share-pages.mjs';
+import { writeSharePages } from '../scripts/build-data.mjs';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('partilha: título, descrição (data · local · preço · check-in), imagem e redirecção para o detalhe', () => {
+  const e = { id: '846a5f77cbf3', title: 'RCQ Standard - ZukaCards', scope: 'portugal', dateStart: '2026-12-19', dateEnd: '2026-12-19', timeStart: '09:30', localidade: 'Guimarães', formato: 'Standard', preco: 23, checkin: '09:30–10:00' };
+  assert.equal(shareDescription(e), 'Sábado, 19 Dez 2026 · Guimarães · 23 € · Check-in 09:30–10:00');
+  const html = sharePage(e, { siteUrl: 'https://paredesinforma.github.io/', imageUrl: 'https://paredesinforma.github.io/assets/og-image.png' });
+  assert.match(html, /<meta property="og:title" content="RCQ Standard - ZukaCards">/);
+  assert.match(html, /og:description" content="Sábado, 19 Dez 2026 · Guimarães · 23 € · Check-in 09:30–10:00"/);
+  assert.match(html, /og:url" content="https:\/\/paredesinforma\.github\.io\/t\/846a5f77cbf3\/"/);
+  assert.match(html, /http-equiv="refresh" content="0; url=https:\/\/paredesinforma\.github\.io\/\?t=846a5f77cbf3"/);
+  assert.match(html, /og:image" content="https:\/\/paredesinforma\.github\.io\/assets\/og-image\.png"/);
+});
+
+test('partilha: formato quando não está no título, preço em texto, dias seguidos e internacionais', () => {
+  assert.equal(shareDescription({ title: 'LPP Etapa - Gecko', scope: 'portugal', dateStart: '2027-10-16', dateEnd: '2027-10-16', allDay: true, localidade: 'Vila Real', formato: 'Pauper' }), 'Sábado, 16 Out 2027 · Vila Real · Pauper');
+  assert.equal(shareDescription({ title: 'Final LPP 2027', scope: 'portugal', dateStart: '2027-12-11', dateEnd: '2027-12-11', allDay: true, formato: 'Pauper', precoTexto: 'Só apurados' }), 'Sábado, 11 Dez 2027 · Pauper · Só apurados');
+  assert.equal(shareDate({ dateStart: '2027-01-29', dateEnd: '2027-01-31' }), '29–31 Jan 2027');
+  assert.equal(shareDate({ dateStart: '2027-01-30', dateEnd: '2027-02-01' }), '30 Jan – 1 Fev 2027');
+  assert.equal(shareDescription({ title: 'Spotlight Lille', scope: 'internacional', dateStart: '2027-01-29', dateEnd: '2027-01-31', allDay: true, local: 'Lille Grand Palais, Lille, França', formato: 'Standard' }), '29–31 Jan 2027 · Lille Grand Palais, Lille, França · Standard');
+  const html = sharePage({ id: 'x1', title: 'A <b> "B" & C', scope: 'portugal', dateStart: '2027-01-09', dateEnd: '2027-01-09' }, { siteUrl: 'https://s/', imageUrl: 'https://s/i.png' });
+  assert.ok(html.includes('A &lt;b&gt; &quot;B&quot; &amp; C') && !html.includes('<b>'), 'texto escapado');
+});
+
+test('partilha: uma página por torneio, sem ids estranhos, e limpa as do build anterior', async () => {
+  const dir = join(await mkdtemp(join(tmpdir(), 'share-')), 't');
+  await writeSharePages([{ id: 'abc123', title: 'X', scope: 'portugal', dateStart: '2027-01-09', dateEnd: '2027-01-09' }, { id: '../mau', title: 'Y', dateStart: '2027-01-09' }], 'https://s/', dir);
+  assert.deepEqual(await readdir(dir), ['abc123']);
+  await writeSharePages([{ id: 'def456', title: 'Z', scope: 'portugal', dateStart: '2027-01-09', dateEnd: '2027-01-09' }], 'https://s/', dir);
+  assert.deepEqual(await readdir(dir), ['def456']);
+});

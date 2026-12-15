@@ -670,7 +670,7 @@ test('21. links partilháveis: filtros e torneio no endereço', { skip }, async 
   await page.eval(`document.getElementById('share-event').click()`);
   await new Promise(r => setTimeout(r, 100));
   const shared = await page.eval(`({ copied: window.__copied, label: document.getElementById('share-event').textContent })`);
-  assert.equal(new URL(shared.copied).searchParams.get('t'), id);
+  assert.equal(new URL(shared.copied).pathname, `/t/${id}/`, 'partilha a página com a pré-visualização do torneio');
   assert.equal(shared.label, 'Link copiado ✓');
   await page.eval(`document.getElementById('close-dialog').click()`);
   // O evento «close» do diálogo é assíncrono: espera que o endereço volte ao normal.

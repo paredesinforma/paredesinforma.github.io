@@ -13,11 +13,12 @@
 // - O events.json é construído a partir de uma LISTA EXPLÍCITA de campos públicos
 //   (PUBLIC_FIELDS). Um campo novo no importador só fica público se for acrescentado aí.
 // - Eventos marcados como Privado/Confidencial no Calendar, ou com SITE: Não, não são publicados.
-import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, appendFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseIcs } from './lib/ics.mjs';
+import { sharePage } from './lib/share-pages.mjs';
 import { normalizeEvent, flagDuplicates } from './lib/normalize.mjs';
 import { fetchWinners, fetchListTexts } from './lib/winners.mjs';
 import { parseAnnouncements, compareWithCalendar, rcqCheckMarkdown } from './lib/rcq-check.mjs';
@@ -197,6 +198,21 @@ export async function updateWinners(cfg, generatedAt, { fetchImpl = fetch, out =
   return `Vencedores: ${results.length} (listas ${cfg.sources.map(s => [s.label || s.round, s.season].filter(Boolean).join(' ')).join(', ')}).`;
 }
 
+/** Gera site/t/<id>/index.html para cada torneio (apaga as do build anterior). */
+export async function writeSharePages(publicEvents, siteUrl, dir = resolve(ROOT, 'site/t')) {
+  const base = siteUrl.endsWith('/') ? siteUrl : siteUrl + '/';
+  const imageUrl = `${base}assets/og-image.png`;
+  await rm(dir, { recursive: true, force: true });
+  for (const e of publicEvents) {
+    if (!/^[A-Za-z0-9_-]+$/.test(e.id || '')) continue;
+    const html = sharePage(e, { siteUrl: base, imageUrl });
+    if (redact(html) !== html) throw new Error('Verificação de segurança falhou: uma página de partilha conteria um endereço iCal privado.');
+    await mkdir(resolve(dir, e.id), { recursive: true });
+    await writeFile(resolve(dir, e.id, 'index.html'), html);
+  }
+  return publicEvents.length;
+}
+
 async function main() {
   const config = JSON.parse(await readFile(resolve(ROOT, 'config/site.json'), 'utf8'));
   const raw = await loadRaw();
@@ -224,6 +240,9 @@ async function main() {
     if (redact(ics) !== ics) throw new Error(`Verificação de segurança falhou: ${f.file} conteria um endereço iCal privado.`);
     await writeFile(resolve(ROOT, 'site', f.file), ics);
   }
+
+  // Páginas de partilha (site/t/<id>/): pré-visualização do torneio no WhatsApp; só campos públicos.
+  await writeSharePages(payload.events, siteUrl);
 
   // Listas oficiais dos RCQs (só na sincronização real): vencedores + verificação contra o calendário.
   // Um erro aqui nunca impede a publicação.

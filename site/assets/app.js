@@ -895,6 +895,8 @@ function applyFiltersFromUrl() {
   if (t && events.some(e => e.id === t)) openDetails(t);
 }
 
+// Link de partilha: página estática com a pré-visualização do torneio (gerada em cada publicação).
+const shareUrl = id => location.origin + location.pathname.replace(/[^/]*$/, '') + 't/' + encodeURIComponent(id) + '/';
 const eventUrl = id => { const p = currentParams(); p.set('t', id); return location.origin + location.pathname + '?' + p.toString(); };
 
 /** Partilha (menu do telemóvel) ou copia o link; devolve o texto a mostrar no botão. */
@@ -993,7 +995,7 @@ function openDetails(id) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   });
   document.getElementById('share-event').addEventListener('click', async ev => {
-    const btn = ev.currentTarget, msg = await shareLink(eventUrl(e.id), e.title);
+    const btn = ev.currentTarget, msg = await shareLink(shareUrl(e.id), e.title);
     if (msg) { const label = btn.querySelector('.share-msg'); label.textContent = msg; btn.classList.add('done'); setTimeout(() => { label.textContent = ''; btn.classList.remove('done'); }, 2000); }
   });
   if (urlReady) { const p = currentParams(); p.set('t', e.id); writeUrl(p); }

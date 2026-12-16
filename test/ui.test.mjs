@@ -1352,6 +1352,27 @@ test('22d. vencedores: round a decorrer mostra jogados, por jogar e o fim da rou
   await page.close();
 });
 
+test('22d2. vencedores: round a decorrer compara com a anterior «até à mesma altura»; terminada compara a round inteira', { skip }, async () => {
+  const page = await open({ width: 1280 });
+  const run = await page.eval(`(() => {
+    milestones = [{ circuit: 'RCQ', ronda: 'R2', season: '2026/27', start: '2026-08-15', end: '2026-11-29' }, { circuit: 'RCQ', ronda: 'R3', season: '2026/27', start: '2026-12-11', end: '2027-03-07' }];
+    winRounds = [{ round: 'R2', season: '2026/27', format: 'Standard' }, { round: 'R3', season: '2026/27', format: 'Standard' }];
+    const w = (date, i, round) => ({ date, store: 'Loja ' + i, city: 'Porto', name: 'J' + i, deck: 'D', players: 20, format: 'Standard', round, season: '2026/27' });
+    // R2: 6 RCQs até aos 25 dias (até 9 Set) e 10 depois. R3: 5 RCQs nos primeiros 25 dias.
+    winners = [...['2026-08-16', '2026-08-23', '2026-08-30', '2026-09-02', '2026-09-06', '2026-09-09'].map((d, i) => w(d, i, 'R2')), ...Array.from({ length: 10 }, (_, i) => w('2026-10-0' + (i % 9 + 1), 20 + i, 'R2')), ...['2026-12-12', '2026-12-13', '2026-12-19', '2026-12-20', '2026-12-27'].map((d, i) => w(d, 40 + i, 'R3'))];
+    winSeason = '2026/27'; winRound = 'R3';
+    today = '2027-01-05'; renderWinners();
+    const a = document.querySelector('.stat-tile .delta')?.textContent || '';
+    today = '2027-03-10'; renderWinners();
+    const b = document.querySelector('.stat-tile .delta')?.textContent || '';
+    return { a, b };
+  })()`);
+  assert.match(run.a, /▼ 16,7% \(−1\).*até à mesma altura/, run.a);
+  assert.match(run.b, /▼ 68,8% \(−11\)/, run.b);
+  assert.ok(!/mesma altura/.test(run.b), 'terminada: round inteira');
+  await page.close();
+});
+
 test('22e. vencedores: lista em páginas de 20, RC só uma vez numa round, sem «—» nos jogadores', { skip }, async () => {
   const page = await open({ width: 390 });
   await page.eval(`(() => { winSeason = '*'; winRound = ''; document.querySelector('[data-view=winners]').click(); renderWinners(); })()`);

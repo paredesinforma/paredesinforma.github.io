@@ -1594,8 +1594,18 @@ function statsHtml(list, { search = false } = {}) {
   // Uma só round (escolhida, ou a única da época): compara com a round anterior.
   const keys = [...new Set(list.map(r => `${seasonOf(r)}|${r.round}`))];
   const one = !search && keys.length === 1 ? { season: seasonOf(list[0]), round: list[0].round } : null;
-  const prev = one ? prevRoundOf(one.season, one.round) : null;
-  const prevName = prev ? `${prev.info.label || 'Round ' + roundNum(prev.info.round)}${prev.info.label && /\d{4}/.test(prev.info.label) ? '' : ' ' + shortSeason(seasonOf(prev.info))}` : '';
+  let prev = one ? prevRoundOf(one.season, one.round) : null;
+  // Round ainda a decorrer: compara com a round anterior só até ao mesmo número de dias desde o início
+  // (sem as datas das duas rounds não há comparação justa, por isso não se mostra).
+  const msOf = (season, round) => milestones.find(x => x.circuit === 'RCQ' && x.ronda === round && (x.season || '') === (season || '') && x.start && x.end);
+  const curMs = one ? msOf(one.season, one.round) : null;
+  const running = !!curMs && curMs.start <= today && today <= curMs.end;
+  if (prev && running) {
+    const pm = msOf(seasonOf(prev.info), prev.info.round);
+    if (pm) { const cut = addDaysTo(pm.start, daysBetween(curMs.start, today)); prev = { ...prev, list: prev.list.filter(r => r.date <= cut) }; }
+    else prev = null;
+  }
+  const prevName = prev ? `${prev.info.label || 'Round ' + roundNum(prev.info.round)}${prev.info.label && /\d{4}/.test(prev.info.label) ? '' : ' ' + shortSeason(seasonOf(prev.info))}${running ? ' até à mesma altura' : ''}` : '';
   const avg = avgOf(list);
   // Diferença face à round anterior: percentagem em destaque e o valor absoluto entre parênteses.
   const delta = (cur, before, dec) => {

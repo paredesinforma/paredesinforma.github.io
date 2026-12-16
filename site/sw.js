@@ -1,6 +1,6 @@
 // Service worker do Torneios MTG Portugal: permite instalar o site no telemóvel e abrir a última agenda sem rede.
 // Estratégia «rede primeiro»: com ligação vem sempre a versão mais recente; sem ligação usa a última cópia guardada.
-const CACHE = 'torneios-mtg-v2';
+const CACHE = 'torneios-mtg-v3';
 const SHELL = ['./', 'index.html', 'assets/styles.css', 'assets/app.js', 'manifest.webmanifest', 'assets/icons/icon-192.png', 'data/events.json', 'data/winners.json', 'data/stores.json'];
 
 self.addEventListener('install', event => {

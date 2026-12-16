@@ -600,3 +600,12 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .day-today b{display:block;color:var(--accent);font-weight:700;font-size:13px;margin-bottom:2px}
 
 .near-district[hidden]{display:none}
+
+.month-chips{display:none}
+@media(max-width:760px){
+ .month-chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:2px 0 0;padding:0 0 2px}
+ .month-chips[hidden]{display:none}
+ .month-chips::-webkit-scrollbar{display:none}
+ .month-chip{flex:none;border:0;background:transparent;color:var(--secondary);font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer}
+ .month-chip.on{background:var(--text);color:var(--paper)}
+}

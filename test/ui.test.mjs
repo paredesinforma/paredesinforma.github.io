@@ -179,6 +179,24 @@ test('11b. filtro Formato: com «Limited» escolhido, a dica «Sealed, Draft» c
   await page.close();
 });
 
+test('9. telemóvel: chips de meses saltam para o mês, marcam o mês visível e não aparecem no computador', { skip }, async () => {
+  const page = await open({ width: 390 });
+  const r = await page.eval(`(() => { const blocks = [...document.querySelectorAll('#events .month-block')].filter(b => b.id.startsWith('m-')); const chips = [...document.querySelectorAll('#month-chips .month-chip')]; return { blocks: blocks.length, chips: chips.length, first: chips[0]?.classList.contains('on'), vis: getComputedStyle(document.getElementById('month-chips')).display, label: chips[0]?.textContent }; })()`);
+  assert.ok(r.chips >= 2 && r.chips === r.blocks, `um chip por mês (${r.chips} de ${r.blocks})`);
+  assert.equal(r.first, true, 'o primeiro mês começa marcado');
+  assert.equal(r.vis, 'flex');
+  assert.match(r.label, /^[A-Z][a-zç]{2} \d{2}$/, r.label);
+  await page.eval(`document.querySelector('#month-chips .month-chip:last-child').click()`);
+  await new Promise(x => setTimeout(x, 1200));
+  const after = await page.eval(`({ y: scrollY, last: document.querySelector('#month-chips .month-chip:last-child').classList.contains('on'), first: document.querySelector('#month-chips .month-chip:first-child').classList.contains('on') })`);
+  assert.ok(after.y > 0 && after.last && !after.first, JSON.stringify(after));
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  const pc = await open({ width: 1280 });
+  assert.equal(await pc.eval(`getComputedStyle(document.getElementById('month-chips')).display`), 'none', 'no computador usa-se o «Ir para mês…»');
+  await pc.close();
+});
+
 test('6. contador: nunca «0 torneios» quando há datas informativas visíveis', { skip }, async () => {
   const page = await open({ width: 1280 });
   const state = () => page.eval(`[document.getElementById('count').textContent, document.querySelectorAll('.info-row').length, document.querySelectorAll('.event-row').length]`);

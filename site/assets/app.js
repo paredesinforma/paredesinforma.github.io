@@ -690,6 +690,7 @@ function renderEvents() {
   const opt = (m, key) => { const g = m.get(key); return `<option value="${key}">${months_[g.date.getMonth()]} ${g.date.getFullYear()}</option>`; };
   $('#month-jump').innerHTML = '<option value="">Ir para mês…</option>' + sortedKeys.map(k => opt(months, k)).join('')
     + (pastPart ? `<optgroup label="Passados">${pastPart.sortedKeys.map(k => opt(pastPart.months, k).replace('value="', 'value="p')).join('')}</optgroup>` : '');
+  renderMonthChips(mapMode ? [] : sortedKeys.map(k => ({ key: k, date: months.get(k).date })));
   eventsEl.innerHTML = html + (pastPart ? `<section class="past-section" aria-label="Eventos passados"><h2 class="past-heading">Eventos passados <span>do mais recente para o mais antigo</span></h2>${pastPart.html}</section>` : '');
   if (mapMode) eventsEl.innerHTML = mapHtml(upcoming);
 }
@@ -1337,6 +1338,31 @@ function openSubscribe() {
   document.getElementById('close-dialog').focus();
 }
 document.getElementById('subscribe').addEventListener('click', openSubscribe);
+/* Meses no telemóvel: uma linha leve de chips por baixo dos botões; o mês visível fica a preto (o «Ir para mês…» do computador continua igual). */
+const monthChips = document.getElementById('month-chips');
+function renderMonthChips(list) {
+  monthChips.hidden = list.length < 2;
+  monthChips.innerHTML = list.map((m, i) => `<button type="button" class="month-chip" data-month="${m.key}">${mon3(m.date)}${i === 0 || m.date.getMonth() === 0 ? ' ' + String(m.date.getFullYear()).slice(2) : ''}</button>`).join('');
+  markMonthChip();
+}
+function markMonthChip() {
+  if (monthChips.hidden) return;
+  let cur = null;
+  for (const b of document.querySelectorAll('#events .month-block')) { if (b.getBoundingClientRect().top <= 240) cur = b.id.slice(2); else break; }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 80) cur = monthChips.lastElementChild?.dataset.month; // no fim da página o último mês pode não chegar ao topo
+  cur = cur || monthChips.firstElementChild?.dataset.month;
+  for (const c of monthChips.children) {
+    const on = c.dataset.month === cur;
+    c.classList.toggle('on', on);
+    if (on) { c.setAttribute('aria-current', 'true'); monthChips.scrollTo({ left: c.offsetLeft - 24, behavior: 'auto' }); } else c.removeAttribute('aria-current');
+  }
+}
+let monthTick = false;
+window.addEventListener('scroll', () => { if (monthTick || monthChips.hidden) return; monthTick = true; requestAnimationFrame(() => { monthTick = false; markMonthChip(); }); }, { passive: true });
+monthChips.addEventListener('click', ev => {
+  const b = ev.target.closest('.month-chip');
+  if (b) document.getElementById('m-' + b.dataset.month)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
 document.getElementById('month-jump').addEventListener('change', ev => {
   const key = ev.target.value;
   if (!key) return;

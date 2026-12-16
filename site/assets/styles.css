@@ -259,6 +259,11 @@ html:not([data-theme=dark]) .dialog-actions a.primary{color:white}
 /* Contagem decrescente, qualificação, bandeira, aviso legal */
 .day-countdown{white-space:nowrap}
 .qualifies{display:block;margin-top:4px;font-size:12px;font-weight:700;color:var(--t-fg)}
+.rcq-strip{margin:12px 0 4px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--card)}
+.rcq-strip+.rcq-strip{margin-top:8px}
+.rcq-strip .rs-name{display:block;font-size:15px;font-weight:800}
+.rcq-strip .rs-dates{display:block;margin-top:2px;font-size:13px;color:var(--secondary)}
+.rcq-strip .rs-qual{display:block;margin-top:6px;font-size:13px}
 .flag{font-size:1.05em}
 .footer .legal{margin-top:14px;display:block}
 .legal p{margin:0;font-size:11px;line-height:1.5;color:var(--muted);max-width:820px}

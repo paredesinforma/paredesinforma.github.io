@@ -454,10 +454,10 @@ function matches(e, q, skip) {
 const spanDays = e => daysBetween(e.dateStart, e.dateEnd) + 1;
 const formatText = e => (e.formato ? `${e.formato}${e.set ? ' · ' + e.set : ''}` : null);
 
-function typePillHtml(e) {
-  const extra = [roundText(e), e.fase].filter(Boolean).map(esc).join(' · ');
+function typePillHtml(e, bare) {
+  const extra = [bare ? '' : roundText(e), e.fase].filter(Boolean).map(esc).join(' · ');
   const title = e.ronda && e.rondaDeduzida ? ' title="Round atribuída pela data (janela oficial da round)"' : '';
-  return `<span class="type-pill"${title}>${esc(typeLabel(e))}${extra ? ' · ' + extra : ''}</span>`;
+  return `<span class="type-pill"${bare ? '' : title}>${esc(typeLabel(e))}${extra ? ' · ' + extra : ''}</span>`;
 }
 
 // «Novo»: acrescentado ao calendário desde a última visita, e no máximo há 3 dias (só torneios que ainda vão acontecer).
@@ -503,6 +503,8 @@ function whenPrice(e) {
   return [time, price].filter(Boolean).join(' · ');
 }
 function rowHtml(e, { inStore = false, day = 0 } = {}) {
+  // Vista só de RCQ de uma round: a faixa do topo já diz a round e o RC, os cartões não o repetem.
+  const bare = rcqBare && !inStore && e.typeKey === 'rcq' && !isPastEvent(e);
   // Três colunas: tipo, onde (loja/evento + local) e formato, com a hora e o preço por baixo do formato.
   // Na página da loja, o título é o formato (o tipo já está na etiqueta) e não se repete o nome nem a localidade da loja.
   const place = inStore ? '' : placeLine(e);
@@ -521,9 +523,33 @@ function rowHtml(e, { inStore = false, day = 0 } = {}) {
   // Formato sozinho numa linha e, por baixo, hora · preço (escolha do Mário, 25/11).
   const typeMeta = inStore ? '' : `<span class="type-meta"><b class="${fmt ? '' : 'pending'}">${esc(fmt || 'Formato a confirmar')}</b>${wp ? `<span class="tm-wp">${esc(wp)}</span>` : ''}</span>`;
   return `<button type="button" class="event-row ${typeClass(e)}${dayNo > 1 ? ' day-cont' : ''}${inStore ? ' in-store' : ''}${e.scope === 'internacional' ? ' intl' : ''}${isPastEvent(e) ? ' is-past' : ''}" data-id="${esc(e.id)}"${dayNo ? ` data-day="${dayNo}"` : ''} aria-label="Detalhes de ${esc(displayName(e))}, ${esc(dayNo ? formatDate(addDaysTo(e.dateStart, dayNo - 1)) + ' (dia ' + dayNo + ' de ' + n + ')' : formatDate(e.dateStart))}">`
-    + `<span class="event-type">${typePillHtml(e)}${range}${isPastEvent(e) ? '<span class="past-pill">Terminado</span>' : ''}${typeMeta}</span>`
-    + `<span class="event-main"><span class="store">${esc(inStore ? fmt || 'Formato a confirmar' : displayName(e))}${newPill(e)}</span>${placeHtml ? `<span class="subline">${placeHtml}</span>` : ''}<span class="meta-m">${meta}</span>${qualifiesFor(e) ? `<span class="qualifies">Qualifica para ${esc(qualifiesFor(e))}</span>` : ''}</span>`
+    + `<span class="event-type">${typePillHtml(e, bare)}${range}${isPastEvent(e) ? '<span class="past-pill">Terminado</span>' : ''}${typeMeta}</span>`
+    + `<span class="event-main"><span class="store">${esc(inStore ? fmt || 'Formato a confirmar' : displayName(e))}${newPill(e)}</span>${placeHtml ? `<span class="subline">${placeHtml}</span>` : ''}<span class="meta-m">${meta}</span>${qualifiesFor(e) && !bare ? `<span class="qualifies">Qualifica para ${esc(qualifiesFor(e))}</span>` : ''}</span>`
     + `<span class="format-col${fmt || inStore ? '' : ' pending'}">${inStore ? '' : esc(fmt || 'Formato a confirmar')}${wp ? `<small class="when-price">${esc(wp)}</small>` : ''}</span></button>`;
+}
+
+// Vista só de RCQ: uma faixa por round (nome, datas, quantos faltam, RC de destino).
+// Com uma só round, os cartões deixam de repetir a round e o «Qualifica para»; com várias, mantêm-nos para se distinguirem.
+let rcqBare = false;
+function rcqStripsHtml(upcoming) {
+  rcqBare = false;
+  if (mapMode || !upcoming.length || !upcoming.every(e => e.typeKey === 'rcq' && e.ronda)) return '';
+  const rounds = new Map();
+  for (const e of upcoming) {
+    const k = (e.epoca || '') + '|' + e.ronda;
+    if (!rounds.has(k)) rounds.set(k, { e, shown: 0 });
+    rounds.get(k).shown++;
+  }
+  const strips = [...rounds.values()].map(({ e, shown }) => {
+    const m = milestones.find(x => x.circuit === 'RCQ' && x.ronda === e.ronda && (x.season || '') === (e.epoca || '') && x.start && x.end);
+    if (!m) return '';
+    const total = events.filter(x => x.typeKey === 'rcq' && x.ronda === e.ronda && (x.epoca || '') === (e.epoca || '') && !isPastEvent(x)).length;
+    const left = shown < total ? `${shown} de ${total} por jogar` : `${total} por jogar`;
+    const q = qualifiesFor(e);
+    return `<div class="rcq-strip" role="note"><b class="rs-name">${esc(m.label.replace(/\s*\d{4}\/\d{2}/, ''))}</b><span class="rs-dates">${esc(rangeLabel({ dateStart: m.start, dateEnd: m.end }, true))} · ${left}</span>${q ? `<span class="rs-qual">Qualifica para <b>${esc(q)}</b></span>` : ''}</div>`;
+  });
+  rcqBare = rounds.size === 1 && !!strips[0];
+  return strips.join('');
 }
 
 function infoHtml(e) {
@@ -685,13 +711,14 @@ function renderEvents() {
   // Passados (com «Ver eventos passados»): numa secção própria por baixo, do mais recente para o mais antigo,
   // para a agenda continuar a abrir em hoje.
   const upcoming = filtered.filter(e => !isPastEvent(e)), done = showPast ? filtered.filter(isPastEvent) : [];
+  const strips = rcqStripsHtml(upcoming);
   const { months, sortedKeys, html } = upcoming.length ? monthsHtml(upcoming, true) : { months: new Map(), sortedKeys: [], html: '' };
   const pastPart = done.length ? monthsHtml(done, false, { past: true, idPrefix: 'mp' }) : null;
   const opt = (m, key) => { const g = m.get(key); return `<option value="${key}">${months_[g.date.getMonth()]} ${g.date.getFullYear()}</option>`; };
   $('#month-jump').innerHTML = '<option value="">Ir para mês…</option>' + sortedKeys.map(k => opt(months, k)).join('')
     + (pastPart ? `<optgroup label="Passados">${pastPart.sortedKeys.map(k => opt(pastPart.months, k).replace('value="', 'value="p')).join('')}</optgroup>` : '');
   renderMonthChips(mapMode ? [] : sortedKeys.map(k => ({ key: k, date: months.get(k).date })));
-  eventsEl.innerHTML = html + (pastPart ? `<section class="past-section" aria-label="Eventos passados"><h2 class="past-heading">Eventos passados <span>do mais recente para o mais antigo</span></h2>${pastPart.html}</section>` : '');
+  eventsEl.innerHTML = strips + html + (pastPart ? `<section class="past-section" aria-label="Eventos passados"><h2 class="past-heading">Eventos passados <span>do mais recente para o mais antigo</span></h2>${pastPart.html}</section>` : '');
   if (mapMode) eventsEl.innerHTML = mapHtml(upcoming);
 }
 

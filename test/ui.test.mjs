@@ -531,7 +531,9 @@ test('15. filtros: escolha múltipla, distritos dentro de Portugal, rounds dentr
     const rcq = circ.findIndex(o => o.label === 'RCQ');
     assert.ok(circ[rcq].parent && circ[rcq + 1].child && circ[rcq + 1].label.startsWith('Round'), JSON.stringify(circ));
     await pick(page, 'circuit', 'Round 3 · 2026/27');
-    assert.ok((await rows()).length && (await rows()).every(r => r.pill.includes('R3')));
+    // Só uma round à vista: a round diz-se na faixa do topo e os cartões ficam só com «RCQ».
+    assert.ok((await rows()).length && (await rows()).every(r => r.pill.includes('R3') || r.pill === 'RCQ'));
+    assert.match(await page.eval(`document.querySelector('.rcq-strip')?.textContent || ''`), /Round 3/);
     assert.equal(await msLabel(page, 'circuit'), 'R3 2026/27');
     // Combinações: RCQ em Portugal num distrito; números das outras listas reflectem os filtros.
     await pick(page, 'place', d);
@@ -714,7 +716,7 @@ test('21. links partilháveis: filtros e torneio no endereço', { skip }, async 
   // Links antigos (uma só escolha por lista) continuam a funcionar: RCQ só com o Round 3; Portugal inteiro.
   const old = await open({ width: 1280, hash: '?onde=portugal&circuito=RCQ&round=R3' });
   assert.deepEqual(await labels(old), ['Formato', 'Portugal', 'R3 2026/27']);
-  assert.ok(await old.eval(`[...document.querySelectorAll('.event-row .type-pill')].every(x => x.textContent.includes('R3'))`));
+  assert.match(await old.eval(`document.querySelector('.rcq-strip')?.textContent || ''`), /Round 3/);
   const oldP = new URLSearchParams(await old.eval('location.search'));
   assert.deepEqual([oldP.get('onde'), oldP.get('circuito'), oldP.get('round')], ['portugal', null, 'R3 2026/27']);
   await old.close();
@@ -1500,6 +1502,42 @@ test('31. eventos grandes de vários dias: um cartão por dia e detalhe com o pr
   assert.equal(r.tabs.length, 3);
   assert.ok(r.body1.includes('Abertura do recinto às 09:00') && !r.body1.includes('rondas 1 a 8'), r.body1);
   assert.ok(r.open);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('2. vista só de RCQ: faixa da round no topo; com uma round os cartões não repetem a round nem o «Qualifica para»', { skip }, async () => {
+  const page = await open({ width: 390 });
+  // Dados controlados: todos os RCQ por jogar na R2 2026/27 (o filtro RCQ é refeito a partir dos novos tokens).
+  const setup = rounds => page.eval(`(() => {
+    const up = events.filter(e => e.typeKey === 'rcq' && !isPastEvent(e));
+    up.forEach((e, i) => { e.epoca = '2026/27'; e.ronda = ${JSON.stringify(rounds)}[i % ${rounds.length}]; delete e.qualifica; });
+    winRounds = [];
+    sel.circuit = new Set(up.map(e => TOKEN.circuit(e)));
+    renderEvents();
+    return up.length;
+  })()`);
+  const n = await setup(['R2']);
+  assert.ok(n >= 2, 'há RCQ por jogar nos dados de teste');
+  assert.equal(await page.eval(`document.querySelectorAll('.rcq-strip').length`), 1);
+  const strip = await page.eval(`document.querySelector('.rcq-strip').textContent`);
+  assert.match(strip, /Round 2 · Standard/);
+  assert.match(strip, /15 Ago – 29 Nov/);
+  assert.match(strip, new RegExp(`${n} por jogar`));
+  assert.match(strip, /Qualifica para Regional Championship a anunciar|Qualifica para RC /);
+  const rows = await page.eval(`[...document.querySelectorAll('.event-row.t-rcq:not(.is-past)')].map(r => [r.querySelector('.type-pill').textContent, !!r.querySelector('.qualifies')])`);
+  assert.ok(rows.length && rows.every(([pill, q]) => pill === 'RCQ' && !q), JSON.stringify(rows));
+  // A faixa vem antes do primeiro mês.
+  assert.ok(await page.eval(`document.querySelector('.rcq-strip').compareDocumentPosition(document.querySelector('.month-block')) & Node.DOCUMENT_POSITION_FOLLOWING`));
+  // Duas rounds à vista: uma faixa por round e os cartões mantêm a round e o destino.
+  await setup(['R2', 'R3']);
+  assert.equal(await page.eval(`document.querySelectorAll('.rcq-strip').length`), 2);
+  const rows2 = await page.eval(`[...document.querySelectorAll('.event-row.t-rcq:not(.is-past)')].map(r => [r.querySelector('.type-pill').textContent, !!r.querySelector('.qualifies')])`);
+  assert.ok(rows2.every(([pill, q]) => /^RCQ · R[23] 2026\/27$/.test(pill) && q), JSON.stringify(rows2));
+  // Sem o filtro RCQ (ou misturado com outros tipos) não há faixa e os cartões voltam ao normal.
+  await page.eval(`[...document.querySelectorAll('#quick-types .quick')].find(b => b.textContent === 'Todos').click()`);
+  assert.equal(await page.eval(`document.querySelectorAll('.rcq-strip').length`), 0);
+  assert.ok(await page.eval(`[...document.querySelectorAll('.event-row.t-rcq:not(.is-past)')].every(r => /R[23]/.test(r.querySelector('.type-pill').textContent))`));
   assert.deepEqual(page.errors, []);
   await page.close();
 });

@@ -381,7 +381,7 @@ test('calendários para subscrever: eventos públicos, horas de Lisboa, linhas d
   assert.match(unfolded, /URL:https:\/\/exemplo.pt\/\?t=a1/);
   assert.match(unfolded, /X-WR-CALNAME:Teste/);
   assert.equal(lisbonToUtc('2026-11-28', '10:00').toISOString(), '2026-11-28T10:00:00.000Z');
-  assert.deepEqual(FEEDS.map(f => [f.file, ev.filter(f.filter).length]), [['calendar.ics', 2], ['calendar-rcq.ics', 1], ['calendar-internacional.ics', 1], ['calendar-lpp.ics', 0]]);
+  assert.deepEqual(FEEDS.map(f => [f.file, ev.filter(f.filter).length]), [['calendar.ics', 2], ['calendar-rcq.ics', 1], ['calendar-internacional.ics', 1], ['calendar-lpp.ics', 0], ['calendar-lll.ics', 0], ['calendar-rtn.ics', 0]]);
 });
 
 test('QUALIFICA: campo lido do calendário e público', async () => {

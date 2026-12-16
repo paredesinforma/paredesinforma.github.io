@@ -65,6 +65,9 @@ export const FEEDS = [
   { file: 'calendar-rcq.ics', name: 'Torneios MTG Portugal · RCQs', filter: e => e.typeKey === 'rcq' },
   { file: 'calendar-internacional.ics', name: 'Torneios MTG Portugal · Internacionais', filter: e => e.scope === 'internacional' },
   { file: 'calendar-lpp.ics', name: 'Torneios MTG Portugal · Liga Portuguesa de Pauper', filter: e => e.typeKey === 'lpp' },
+  { file: 'calendar-lll.ics', name: 'Torneios MTG Portugal · Lisbon Legacy League', filter: e => e.typeKey === 'lll' },
+  // Road to Nationals Premodern + o Campeonato Nacional Premodern a que levam (mesma regra da página da liga no site).
+  { file: 'calendar-rtn.ics', name: 'Torneios MTG Portugal · Road to Nationals Premodern', filter: e => e.typeKey === 'road to nationals' || (e.scope === 'portugal' && /premodern/i.test(e.formato || '') && /nacional/i.test(e.title || '')) },
 ];
 
 /** Gera o texto de um calendário (eventos públicos já filtrados por toPublic). */

@@ -920,8 +920,8 @@ test('24. atalhos por tipo, subscrição do calendário, «daqui a N», bandeira
     // Subscrição.
     await page.eval(`document.getElementById('subscribe').click()`);
     const feeds = await page.eval(`[...document.querySelectorAll('.feed')].map(f => ({ title: f.querySelector('h3').textContent, links: [...f.querySelectorAll('a')].map(a => a.getAttribute('href')), copy: f.querySelector('.feed-copy').dataset.url }))`);
-    assert.deepEqual(feeds.map(f => f.title), ['Todos os torneios', 'Só RCQs', 'Só internacionais', 'Só LPP']);
-    for (const [i, file] of ['calendar.ics', 'calendar-rcq.ics', 'calendar-internacional.ics', 'calendar-lpp.ics'].entries()) {
+    assert.deepEqual(feeds.map(f => f.title), ['Todos os torneios', 'Só RCQs', 'Só internacionais', 'Só LPP', 'Só LLL', 'Só RTN']);
+    for (const [i, file] of ['calendar.ics', 'calendar-rcq.ics', 'calendar-internacional.ics', 'calendar-lpp.ics', 'calendar-lll.ics', 'calendar-rtn.ics'].entries()) {
       assert.ok(feeds[i].links[0].startsWith('webcal://') && feeds[i].links[0].endsWith('/' + file), feeds[i].links[0]);
       const g = new URL(feeds[i].links[1]);
       assert.equal(g.hostname, 'calendar.google.com'); assert.equal(g.searchParams.get('cid'), feeds[i].links[0]);
@@ -1691,7 +1691,7 @@ test('17. vista RCQ: «Subscrever RCQ» abre só o calendário dos RCQ, com aces
   assert.deepEqual(await page.eval(`[...document.querySelectorAll('.feed h3')].map(h => h.textContent)`), ['Só RCQs']);
   assert.match(await page.eval(`document.querySelector('.feed-actions a').href`), /^webcal:.*calendar-rcq\.ics$/);
   await page.eval(`document.getElementById('feeds-more').click()`);
-  assert.equal(await page.eval(`document.querySelectorAll('.feed').length`), 4);
+  assert.equal(await page.eval(`document.querySelectorAll('.feed').length`), 6);
   assert.equal(await page.eval(`document.getElementById('feeds-more')`), null);
   assert.equal(await page.eval(`document.getElementById('detail-dialog').open`), true);
   assert.deepEqual(page.errors, []);
@@ -1781,6 +1781,67 @@ test('19. liga LPP: nome por extenso, faixa na agenda, ligação no detalhe e p�
   // Liga desconhecida.
   await page.eval(`document.getElementById('detail-dialog').close(); location.hash = '#liga-xyz'`);
   await page.waitFor(`document.querySelector('#league .empty')`);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('20. diálogo aberto: a página por trás fica presa (sem scroll) e volta ao normal ao fechar', { skip }, async () => {
+  const page = await open({ width: 390, height: 800 });
+  await page.waitFor(`document.querySelector('.day-card')`);
+  const ov = () => page.eval(`getComputedStyle(document.documentElement).overflow + '|' + getComputedStyle(document.body).overflow`);
+  assert.notEqual((await ov()).split('|')[0], 'hidden');
+  await page.eval(`openDetails(events.find(e => !isInfo(e)).id)`);
+  await page.waitFor(`document.getElementById('detail-dialog').open`);
+  assert.equal(await ov(), 'hidden|hidden');
+  assert.equal(await page.eval(`getComputedStyle(document.querySelector('.dialog-body')).overscrollBehaviorY`), 'contain');
+  await page.eval(`document.getElementById('detail-dialog').close()`);
+  assert.notEqual((await ov()).split('|')[0], 'hidden');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('21. ligas LLL (Legacy) e RTN (Premodern): páginas próprias com as suas fases, ligação no detalhe e calendário', { skip }, async () => {
+  const page = await open({ width: 390, height: 900 });
+  await page.eval(`(() => { STORE_INFO.clear();
+    const ev = (id, title, typeKey, tipo, formato, d, loja, localidade, extra = {}) => ({ id, title, loja, localidade, scope: 'portugal', typeKey, tipo, formato, dateStart: d, dateEnd: d, allDay: true, ...extra });
+    events = [
+      ev('q1', 'LLL Qualifier - Loja A', 'lll', 'LLL', 'Legacy', '2026-06-10', 'Loja A', 'Lisboa'),
+      ev('q2', 'LLL Qualifier - Loja B', 'lll', 'LLL', 'Legacy', '2026-07-25', 'Loja B', 'Lisboa'),
+      ev('qf', 'Final LLL - Loja C', 'lll', 'LLL', 'Legacy', '2026-12-13', 'Loja C', 'Lisboa', { fase: 'Final' }),
+      ev('r1', 'Road to Nationals Premodern - Loja D', 'road to nationals', 'Road to Nationals', 'Premodern', '2027-01-16', 'Loja D', 'Barreiro'),
+      ev('r2', 'Road to Nationals Premodern - Loja E', 'road to nationals', 'Road to Nationals', 'Premodern', '2027-01-23', 'Loja E', 'Viseu'),
+      ev('l1', 'LPP Etapa - Loja F', 'lpp', 'LPP', 'Pauper', '2027-01-09', 'Loja F', 'Porto'),
+      ev('ln', 'Nacional de Pauper 2027', 'lpp', 'LPP', 'Pauper', '2027-06-05', '', '', { fase: 'Nacional' }),
+      ev('lq', 'LPP 1º Qualificador - Loja G', 'lpp', 'LPP', 'Pauper', '2027-09-04', 'Loja G', 'Avintes'),
+      ev('rn', 'Campeonato Nacional Premodern 2027', 'campeonato / evento especial', 'Campeonato / Evento especial', 'Premodern', '2027-05-15', '', 'Coimbra'),
+    ]; today = '2026-12-16'; renderEvents(); })()`);
+  // LLL: já tudo realizado → sem próximos, com as fases e os anteriores.
+  await page.eval(`location.hash = '#liga-lll'`);
+  await page.waitFor(`document.body.dataset.view === 'league' && document.querySelector('#league h1')`);
+  assert.equal(await page.eval(`document.querySelector('#league h1').textContent`), 'Lisbon Legacy League');
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll('.lg-ph')].map(p => p.querySelector('b').textContent)`), ['Qualifiers', 'Final']);
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll('#league .lg-phase')].map(p => p.textContent).sort()`), ['Final', 'Qualifier', 'Qualifier']);
+  assert.equal(await page.eval(`document.querySelectorAll('#league .lg-row.is-final').length`), 1);
+  assert.equal(await page.eval(`document.getElementById('league-subscribe').textContent`), 'Subscrever LLL');
+  // LPP: o Nacional é uma fase à parte (não fica misturado nas etapas nem nos qualificadores).
+  await page.eval(`location.hash = '#liga-lpp'`);
+  await page.waitFor(`document.querySelector('#league h1')?.textContent === 'Liga Portuguesa de Pauper'`);
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll('.lg-ph')].map(p => p.querySelector('b').textContent)`), ['Etapas', 'Nacional', 'Qualificadores']);
+  // RTN: etapas + Campeonato Nacional (sem loja: mostra a localidade).
+  await page.eval(`location.hash = '#liga-rtn'`);
+  await page.waitFor(`document.querySelector('#league h1')?.textContent === 'Road to Nationals Premodern'`);
+  const ph = await page.eval(`[...document.querySelectorAll('.lg-ph')].map(p => p.querySelector('b').textContent + '|' + p.querySelector('span').textContent)`);
+  assert.equal(ph.length, 2); assert.match(ph[0], /^Etapas\|2 torneios/); assert.match(ph[1], /^Campeonato Nacional\|15 Mai · Coimbra$/);
+  assert.equal(await page.eval(`document.querySelectorAll('#league .lg-row').length`), 3);
+  // Faixa na agenda e ligação no detalhe.
+  await page.eval(`location.hash = '#agenda'`);
+  await page.waitFor(`document.body.dataset.view === 'agenda'`);
+  await page.eval(`sel.circuit = new Set(['type:Road to Nationals']); renderEvents()`);
+  assert.match(await page.eval(`document.querySelector('.rcq-strip')?.textContent || ''`), /^Road to Nationals Premodern2 por jogar.*Ver a liga/);
+  await page.eval(`openDetails('rn')`);
+  assert.equal(await page.eval(`document.querySelector('.qualify-link[href="#liga-rtn"]')?.textContent`), 'Ver a liga ›');
+  await page.eval(`document.getElementById('detail-dialog').close(); openDetails('qf')`);
+  assert.equal(await page.eval(`document.querySelector('.qualify-link[href="#liga-lll"]')?.textContent`), 'Ver a liga ›');
   assert.deepEqual(page.errors, []);
   await page.close();
 });

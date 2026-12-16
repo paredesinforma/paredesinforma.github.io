@@ -705,3 +705,6 @@ body:has(.toolbar.filters-open) .install-toast,body:has(dialog[open]) .install-t
 .lg-phase{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--t-tint);color:var(--t-fg);font-size:12px;font-weight:700;line-height:1.45}
 .lg-row.is-final .lg-phase{background:var(--t-fg);color:var(--type-on)}
 @media(max-width:760px){.lg-row{grid-template-columns:48px minmax(0,1fr);padding:12px}.lg-side{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 10px;text-align:left}}
+/* Com o detalhe (ou outro diálogo) aberto, a página por trás fica presa: só o conteúdo do diálogo se mexe. */
+html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden;scrollbar-gutter:stable}
+.dialog,.dialog-body{overscroll-behavior:contain}

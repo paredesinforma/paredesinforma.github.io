@@ -300,7 +300,6 @@ html[data-theme=dark] .offline-note{background:#3b2d1e;color:#f4c77e;border-colo
  .store{font-size:19px}
 }
 @media(max-width:760px){
- .nav-extra{display:none}
  .filters-toggle{display:inline-grid;place-items:center;position:relative;grid-row:2;grid-column:1/-1;justify-self:end;width:44px;height:44px;padding:0;border:1px solid var(--border-input);border-radius:8px;background:var(--surface);color:var(--secondary);cursor:pointer}
  .filters-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
  .filters-toggle[aria-expanded=true]{border-color:var(--text);color:var(--text)}
@@ -310,7 +309,6 @@ html[data-theme=dark] .offline-note{background:#3b2d1e;color:#f4c77e;border-colo
  body:not([data-view=agenda]) .filters-toggle{display:none}
  .toolbar{scroll-margin-top:136px}
  .toolbar:not(.filters-open) .controls{display:none}
- .month-jump,.list-meta label[for=month-jump]{display:none}
  .wrapper{padding:0 18px}
  .site-header .wrapper{height:auto;min-height:66px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding-top:10px;padding-bottom:10px;align-items:center;align-content:start;container-type:inline-size}
  /* Logótipo escala com a largura real do cabeçalho (sem barra de scroll), para nunca tocar na navegação. */
@@ -498,7 +496,7 @@ html[data-theme=dark] .brand .brand-torneios{color:#43b46e}html[data-theme=dark]
 @media(max-width:760px){.dialog-close{width:40px;height:40px}}
 .act-grid > .act:last-child:nth-child(odd){grid-column:1/-1}
 /* Atalhos no telemóvel: com RTN são 5; cabem numa linha a 390px sem cortar «Internacionais». */
-@media(max-width:760px){.quick-types{gap:6px}.quick{padding:7px 11px;font-size:12.5px}.quick.t-rcq:before,.quick.t-lpp:before,.quick.t-rtn:before{display:none}}
+@media(max-width:760px){.quick-types{gap:6px}.quick{padding:7px 11px;font-size:12.5px}}
 
 /* Agenda no computador (25/11): 2 colunas — tipo + «formato · hora · preço» à esquerda, evento à direita. */
 .type-meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
@@ -607,14 +605,15 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 
 .near-district[hidden]{display:none}
 
-.month-chips{display:none}
-@media(max-width:760px){
- .month-chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:2px 0 0;padding:0 0 2px}
- .month-chips[hidden]{display:none}
- .month-chips::-webkit-scrollbar{display:none}
- .month-chip{flex:none;border:0;background:transparent;color:var(--secondary);font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer}
- .month-chip.on{background:var(--text);color:var(--paper)}
-}
+.month-chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:6px 0 0;padding:0 0 2px}
+.month-chips[hidden]{display:none}
+.month-chips::-webkit-scrollbar{display:none}
+.month-chip{flex:none;border:0;background:transparent;color:var(--secondary);font:inherit;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;cursor:pointer}
+.month-chip:hover{background:var(--hover)}
+.month-chip.on{background:var(--text);color:var(--paper)}
+/* Os meses são botões nos dois formatos; a lista «Ir para mês…» já não se mostra (o código continua a usá-la). */
+.month-jump,.list-meta label[for=month-jump]{display:none}
+@media(max-width:760px){.month-chips{margin:2px 0 0}.month-chip{font-size:12px;padding:6px 11px}}
 /* Telemóvel: cabeçalho do dia mais baixo (o mês já está no título do bloco; «1 torneio» não acrescenta nada). */
 @media(max-width:760px){
  .day-head{padding:8px 14px;gap:10px}

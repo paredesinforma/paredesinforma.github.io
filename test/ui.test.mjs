@@ -193,8 +193,23 @@ test('9. telemóvel: chips de meses saltam para o mês, marcam o mês visível e
   assert.deepEqual(page.errors, []);
   await page.close();
   const pc = await open({ width: 1280 });
-  assert.equal(await pc.eval(`getComputedStyle(document.getElementById('month-chips')).display`), 'none', 'no computador usa-se o «Ir para mês…»');
+  // No computador também são botões de meses (como no telemóvel), sem a lista «Ir para mês…».
+  assert.equal(await pc.eval(`getComputedStyle(document.getElementById('month-chips')).display`), 'flex');
+  assert.equal(await pc.eval(`getComputedStyle(document.getElementById('month-jump')).display`), 'none');
+  assert.ok(await pc.eval(`document.querySelectorAll('#month-chips .month-chip').length > 0`));
+  assert.equal(await pc.eval(`document.querySelector('#month-chips .month-chip:last-child').click() || true`), true);
+  await pc.waitFor(`document.querySelector('#month-chips .month-chip:last-child').classList.contains('on')`); // o mês escolhido fica marcado (também no computador)
   await pc.close();
+});
+
+test('consistência: menu «Vencedores» e pontos de cor nos atalhos iguais no telemóvel e no computador', { skip }, async () => {
+  for (const width of [390, 1280]) {
+    const page = await open({ width });
+    assert.equal(await page.eval(`document.querySelector('.nav [data-view=winners]').textContent.trim()`), 'Vencedores', `menu a ${width}px`);
+    const dots = await page.eval(`['.quick.t-rcq', '.quick.t-lpp'].map(s => { const b = document.querySelector('#quick-types ' + s); return b ? getComputedStyle(b, '::before').display : 'sem botão'; })`);
+    assert.ok(dots.every(d => d === 'block' || d === 'inline' || d === 'inline-block'), `pontos a ${width}px: ${dots}`);
+    await page.close();
+  }
 });
 
 test('1. telemóvel: cabeçalho do dia numa linha (sem mês nem «1 torneio»); no computador fica completo', { skip }, async () => {
@@ -930,7 +945,8 @@ test('24. atalhos por tipo, subscrição do calendário, «daqui a N», bandeira
 test('25. layout compacto: o primeiro torneio aparece perto do topo, sem título «Agenda» nem legenda', { skip }, async () => {
   // 390 px: +30 px desde o lote 1 (botões de 40 px e «atualizado há X», que com fontes largas passa para 2.ª linha).
   // +30 px no computador desde 25/11: linha «Torneios competitivos…» por cima dos atalhos (âmbito do site, decisão D2).
-  for (const [w, h, max] of [[1280, 900, 450], [1600, 1000, 450], [390, 844, 530], [320, 640, 580]]) {
+  // +40 px no computador desde 16/12: a linha de botões dos meses substituiu a lista «Ir para mês…» (a mesma que no telemóvel).
+  for (const [w, h, max] of [[1280, 900, 500], [1600, 1000, 500], [390, 844, 530], [320, 640, 580]]) {
     const page = await open({ width: w, height: h });
     const r = await page.eval(`(() => {
       const first = document.querySelector('.event-row').getBoundingClientRect();

@@ -920,8 +920,8 @@ test('24. atalhos por tipo, subscrição do calendário, «daqui a N», bandeira
     // Subscrição.
     await page.eval(`document.getElementById('subscribe').click()`);
     const feeds = await page.eval(`[...document.querySelectorAll('.feed')].map(f => ({ title: f.querySelector('h3').textContent, links: [...f.querySelectorAll('a')].map(a => a.getAttribute('href')), copy: f.querySelector('.feed-copy').dataset.url }))`);
-    assert.deepEqual(feeds.map(f => f.title), ['Todos os torneios', 'Só RCQs', 'Só internacionais']);
-    for (const [i, file] of ['calendar.ics', 'calendar-rcq.ics', 'calendar-internacional.ics'].entries()) {
+    assert.deepEqual(feeds.map(f => f.title), ['Todos os torneios', 'Só RCQs', 'Só internacionais', 'Só LPP']);
+    for (const [i, file] of ['calendar.ics', 'calendar-rcq.ics', 'calendar-internacional.ics', 'calendar-lpp.ics'].entries()) {
       assert.ok(feeds[i].links[0].startsWith('webcal://') && feeds[i].links[0].endsWith('/' + file), feeds[i].links[0]);
       const g = new URL(feeds[i].links[1]);
       assert.equal(g.hostname, 'calendar.google.com'); assert.equal(g.searchParams.get('cid'), feeds[i].links[0]);
@@ -1691,7 +1691,7 @@ test('17. vista RCQ: «Subscrever RCQ» abre só o calendário dos RCQ, com aces
   assert.deepEqual(await page.eval(`[...document.querySelectorAll('.feed h3')].map(h => h.textContent)`), ['Só RCQs']);
   assert.match(await page.eval(`document.querySelector('.feed-actions a').href`), /^webcal:.*calendar-rcq\.ics$/);
   await page.eval(`document.getElementById('feeds-more').click()`);
-  assert.equal(await page.eval(`document.querySelectorAll('.feed').length`), 3);
+  assert.equal(await page.eval(`document.querySelectorAll('.feed').length`), 4);
   assert.equal(await page.eval(`document.getElementById('feeds-more')`), null);
   assert.equal(await page.eval(`document.getElementById('detail-dialog').open`), true);
   assert.deepEqual(page.errors, []);
@@ -1737,6 +1737,41 @@ test('18. detalhe de RCQ: «Média de X jogadores nos últimos N RCQs desta loja
   assert.equal(await page.eval(`document.querySelector('.usual')`), null, 'só em RCQ');
   await page.eval(`winners = winners.slice(0, 2); openDetails('r1')`);
   assert.equal(await page.eval(`document.querySelector('.usual')`), null, 'menos de 3 resultados: não aparece');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('19. liga LPP: nome por extenso, faixa na agenda, ligação no detalhe e página própria com as fases', { skip }, async () => {
+  const page = await open({ width: 390, height: 900 });
+  await page.eval(`(() => { STORE_INFO.clear();
+    const ev = (id, title, d, loja) => ({ id, title: title + ' - ' + loja, loja, localidade: 'Lisboa', scope: 'portugal', typeKey: 'lpp', tipo: 'LPP', formato: 'Pauper', dateStart: d, dateEnd: d, allDay: true });
+    events = [ev('l1', 'LPP Etapa', '2026-08-01', 'Loja A'), ev('l2', 'LPP 2º Qualificador', '2026-08-15', 'Loja B'), ev('l3', 'LPP Etapa', '2026-12-01', 'Loja A'), ev('l4', 'Final LPP', '2026-12-12', 'Loja C')];
+    today = '2026-11-23'; renderEvents(); })()`);
+  assert.equal(await page.eval(`document.querySelector('[data-quick] ,.quick.lpp, .quick[title]')?.title || [...document.querySelectorAll('.quick')].map(b => b.title).join('')`), 'Liga Portuguesa de Pauper');
+  // Faixa só com a LPP à vista.
+  await page.eval(`[...document.querySelectorAll('.quick')].find(b => b.textContent === 'LPP').click()`);
+  const strip = await page.eval(`document.querySelector('.rcq-strip')?.textContent || ''`);
+  assert.match(strip, /^Liga Portuguesa de Pauper2 por jogar.*Ver a liga/);
+  // Detalhe: ligação à liga.
+  await page.eval(`openDetails('l4')`);
+  assert.match(await page.eval(`document.querySelector('.qualify-link[href="#liga-lpp"]')?.textContent || ''`), /^Ver a liga/);
+  await page.eval(`document.getElementById('detail-dialog').close()`);
+  // Página da liga: fases da edição.
+  await page.eval(`location.hash = '#liga-lpp'`);
+  await page.waitFor(`document.body.dataset.view === 'league' && document.querySelector('#league h1')`);
+  assert.equal(await page.eval(`document.querySelector('#league h1').textContent`), 'Liga Portuguesa de Pauper');
+  assert.match(await page.eval(`document.title`), /Liga Portuguesa de Pauper \(LPP\)/);
+  const ph = await page.eval(`[...document.querySelectorAll('.lg-ph')].map(p => p.querySelector('b').textContent + '|' + p.querySelector('em').textContent + '|' + p.classList.contains('next'))`);
+  assert.deepEqual(ph, ['Etapas|Próximo: 1 Dez|false', 'Qualificadores|Concluída|false', 'Final|Próximo: 12 Dez|false'].map((v, i) => (i === 0 ? v.replace('false', 'true') : v)));
+  assert.equal(await page.eval(`document.querySelector('.nav .active')?.dataset.view`), 'agenda');
+  // Calendário só da LPP.
+  await page.eval(`document.getElementById('league-subscribe').click()`);
+  await page.waitFor(`document.getElementById('detail-dialog').open`);
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll('.feed h3')].map(h => h.textContent)`), ['Só LPP']);
+  assert.match(await page.eval(`document.querySelector('.feed-actions a').href`), /^webcal:.*calendar-lpp\.ics$/);
+  // Liga desconhecida.
+  await page.eval(`document.getElementById('detail-dialog').close(); location.hash = '#liga-xyz'`);
+  await page.waitFor(`document.querySelector('#league .empty')`);
   assert.deepEqual(page.errors, []);
   await page.close();
 });

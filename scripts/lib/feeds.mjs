@@ -64,6 +64,7 @@ export const FEEDS = [
   { file: 'calendar.ics', name: 'Torneios MTG Portugal', filter: () => true },
   { file: 'calendar-rcq.ics', name: 'Torneios MTG Portugal · RCQs', filter: e => e.typeKey === 'rcq' },
   { file: 'calendar-internacional.ics', name: 'Torneios MTG Portugal · Internacionais', filter: e => e.scope === 'internacional' },
+  { file: 'calendar-lpp.ics', name: 'Torneios MTG Portugal · Liga Portuguesa de Pauper', filter: e => e.typeKey === 'lpp' },
 ];
 
 /** Gera o texto de um calendário (eventos públicos já filtrados por toPublic). */

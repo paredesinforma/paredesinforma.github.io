@@ -560,6 +560,13 @@ function rcqStripsHtml(upcoming) {
   return strips.join('') + '<div class="rcq-sub"><span>Todos os RCQ no teu calendário, atualizados sozinhos.</span><button type="button" id="rcq-subscribe">Subscrever RCQ</button></div>';
 }
 
+// Com só a LPP à vista: faixa com o nome por extenso e a ligação à página da liga.
+function leagueStripHtml(upcoming) {
+  if ((mapMode && !sideMap()) || !upcoming.length || !upcoming.every(e => e.typeKey === 'lpp' && !isInfo(e))) return '';
+  const lg = LEAGUES.lpp, n = upcoming.length;
+  return `<div class="rcq-strip" role="note"><b class="rs-name">${esc(lg.name)}</b><span class="rs-dates">${n} por jogar · próximo: ${esc(rangeLabel(upcoming[0], true))}</span><a class="rs-link" href="#liga-lpp">Ver a liga ›</a></div>`;
+}
+
 // O botão diz o que vai acontecer: redes sociais levam ao anúncio; plataformas de inscrição levam à inscrição; o resto fica genérico.
 const SIGNUP_HOSTS = /(^|\.)(topdeck\.gg|unityleague\.gg|fanfinity\.gg|wizards\.com)$/;
 const SOCIAL_HOSTS = /(^|\.)(instagram\.com|facebook\.com|fb\.com|fb\.me)$/;
@@ -749,7 +756,7 @@ function renderEvents() {
   // para a agenda continuar a abrir em hoje.
   const mapUpcoming = filtered.filter(e => !isPastEvent(e));
   const upcoming = listed.filter(e => !isPastEvent(e)), done = showPast ? listed.filter(isPastEvent) : [];
-  const strips = rcqStripsHtml(upcoming);
+  const strips = rcqStripsHtml(upcoming) || leagueStripHtml(upcoming);
   const { months, sortedKeys, html } = upcoming.length ? monthsHtml(upcoming, true) : { months: new Map(), sortedKeys: [], html: '' };
   const pastPart = done.length ? monthsHtml(done, false, { past: true, idPrefix: 'mp' }) : null;
   const opt = (m, key) => { const g = m.get(key); return `<option value="${key}">${months_[g.date.getMonth()]} ${g.date.getFullYear()}</option>`; };
@@ -904,6 +911,46 @@ function renderQualify() {
   </div>`;
 }
 
+/* ---------- Ligas (página própria de cada liga; por agora só a LPP) ---------- */
+const LEAGUES = { lpp: { short: 'LPP', name: 'Liga Portuguesa de Pauper', format: 'Pauper' } };
+// A fase vem do título do torneio («Etapa», «Qualificador», «Final»); o que não encaixa conta como etapa.
+const leaguePhase = e => (/\bfinal\b/i.test(e.title) ? 'Final' : /qualif/i.test(e.title) ? 'Qualificadores' : 'Etapas');
+function renderLeague(slug) {
+  const el = document.getElementById('league'), lg = LEAGUES[slug];
+  const list = lg ? events.filter(e => e.typeKey === slug && !isInfo(e)) : [];
+  if (!list.length) {
+    document.title = 'Liga não encontrada — Torneios MTG Portugal';
+    el.innerHTML = `<div class="store-page"><a href="#agenda" class="back-link">← Agenda</a><div class="empty"><p>Não encontrámos esta liga.</p></div></div>`;
+    return;
+  }
+  const upcoming = list.filter(e => !isPastEvent(e)), past = list.filter(isPastEvent).reverse();
+  // As fases são as da edição em curso (o ano do próximo torneio, ou do último se já acabou).
+  const year = (upcoming[0] || list[list.length - 1]).dateStart.slice(0, 4), edition = list.filter(e => e.dateStart.startsWith(year));
+  const nextId = upcoming[0]?.id;
+  const phases = ['Etapas', 'Qualificadores', 'Final'].map(n => ({ n, l: edition.filter(e => leaguePhase(e) === n) })).filter(g => g.l.length).map(g => {
+    const dates = g.l.map(e => e.dateStart).sort(), left = g.l.filter(e => !isPastEvent(e));
+    const range = rangeLabel({ dateStart: dates[0], dateEnd: dates[dates.length - 1] }, true);
+    const where = g.n === 'Final' && g.l.length === 1 ? ` · ${[g.l[0].loja, g.l[0].localidade].filter((v, i, a) => v && a.indexOf(v) === i).join(', ')}` : '';
+    const status = !left.length ? 'Concluída' : `Próximo: ${rangeLabel(left[0], true)}`;
+    return `<div class="lg-ph${g.l.some(e => e.id === nextId) ? ' next' : ''}"><b>${g.n}</b><span>${plural(g.l.length, 'torneio', 'torneios')} · ${esc(range)}${esc(where)}</span><em${left.length ? '' : ' class="done"'}>${esc(status)}</em></div>`;
+  }).join('');
+  const stats = [`${plural(edition.length, 'torneio', 'torneios')} em ${year}`, edition.length - edition.filter(e => !isPastEvent(e)).length ? `${edition.filter(isPastEvent).length} já realizados` : null, plural(new Set(edition.map(e => e.loja)).size, 'loja', 'lojas')].filter(Boolean).join(' · ');
+  document.title = `${lg.name} (${lg.short}) — Torneios MTG Portugal`;
+  el.innerHTML = `<div class="store-page">
+    <a href="#agenda" class="back-link">← Agenda</a>
+    <div class="store-head"><div><h1>${esc(lg.name)}</h1><p class="store-stats">${esc(stats)}</p></div>
+    <div class="store-actions"><button type="button" class="share-btn" id="league-subscribe">Subscrever ${esc(lg.short)}</button><button type="button" class="share-btn" id="share-league">Partilhar</button></div></div>
+    <div class="lg-phases">${phases}</div>
+    <h3 class="store-section">Próximos torneios</h3>
+    ${upcoming.length ? `<div class="store-events">${monthsHtml(upcoming, false, { inStore: true }).html}</div>` : '<p class="store-none">Sem torneios marcados de momento.</p>'}
+    ${past.length ? `<details class="store-past"><summary>Torneios anteriores (${past.length})</summary><div class="store-events">${monthsHtml(past, false, { past: true, inStore: true }).html}</div></details>` : ''}
+  </div>`;
+  el.querySelector('#league-subscribe').addEventListener('click', () => openSubscribe(`calendar-${slug}.ics`));
+  el.querySelector('#share-league').addEventListener('click', async ev => {
+    const btn = ev.currentTarget, msg = await shareLink(location.origin + location.pathname + '#liga-' + slug, lg.name);
+    if (msg) { btn.textContent = msg; setTimeout(() => { btn.textContent = 'Partilhar'; }, 2000); }
+  });
+}
 function renderStore(key) {
   const el = document.getElementById('store');
   const list = events.filter(e => storeKey(e) === key);
@@ -1094,6 +1141,7 @@ function openDetails(id, day = 0) {
     `<div class="dialog-top has-btns"><div><div class="dialog-meta">${esc(when)}</div><h2 id="modal-title">${esc(name)}</h2>${sub.map(s => `<div class="dialog-location">${esc(s)}</div>`).join('')}</div><div class="dialog-top-btns"><div class="cal-pop"><button type="button" class="dialog-share" id="cal-toggle" aria-expanded="false" aria-controls="cal-menu" aria-label="Adicionar ao calendário" title="Adicionar ao calendário">${ICONS.cal}<span class="dialog-share-text">Calendário</span></button><div class="cal-menu" id="cal-menu" hidden><span class="cal-menu-title">Adicionar ao calendário</span><a href="${esc(googleCalendarUrl(e))}" target="_blank" rel="noopener">Google Calendar</a><a href="#" class="ics-link" data-name="${esc(icsName)}">Apple / Outlook</a></div></div><button type="button" class="dialog-share" id="share-event" aria-label="Partilhar torneio" title="Partilhar torneio">${ICONS.share}<span class="share-msg" aria-live="polite"></span></button><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar detalhes"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>`
     + `<div class="dialog-tabs">${tabs.join('')}</div>`
     + (dayNo ? `<div class="day-tabs" role="group" aria-label="Dias do evento">${Array.from({ length: nDays }, (_, i) => { const d = addDaysTo(e.dateStart, i); return `<button type="button" class="day-tab${i + 1 === dayNo ? ' on' : ''}" data-daytab="${i + 1}" aria-pressed="${i + 1 === dayNo}">${shortWeek[asDate(d).getDay()]} ${asDate(d).getDate()}</button>`; }).join('')}</div>` + (diasMap(e)[dayNo] ? `<div class="day-today"><b>Neste dia</b>${esc(diasMap(e)[dayNo])}</div>` : '') : '')
+    + (LEAGUES[e.typeKey] && !isInfo(e) ? `<div class="dialog-qualifica"><a href="#liga-${esc(e.typeKey)}" class="qualify-link">Ver a liga ›</a></div>` : '')
     + (qualifiesFor(e) ? `<div class="dialog-qualifica">Qualifica para <b>${esc(qualifiesFor(e))}</b> <a href="#qualificar" class="qualify-link">Como funciona?</a></div>` : '')
     + (facts.length ? `<dl class="facts">${facts.join('')}</dl>` : '')
     + (usual ? `<p class="usual">Média de <b>${usual.avg} jogadores</b> nos últimos ${usual.n} RCQs desta loja</p>` : '')
@@ -1165,22 +1213,23 @@ dialog.addEventListener('cancel', ev => {
 /* ---------- Vistas (Agenda / Vencedores), ligadas ao endereço ---------- */
 // #winners → Vencedores; qualquer outro endereço (#agenda, #m-2026-11, vazio) → Agenda.
 // Mudar de vista cria uma entrada no histórico, por isso o botão Voltar funciona.
-const viewFromHash = () => ((location.hash === '#winners' || location.hash === '#vencedores') ? 'winners' : location.hash.startsWith('#loja-') ? 'store'
+const viewFromHash = () => ((location.hash === '#winners' || location.hash === '#vencedores') ? 'winners' : location.hash.startsWith('#loja-') ? 'store' : location.hash.startsWith('#liga-') ? 'league'
   : location.hash.startsWith('#jogador-') ? 'player' : location.hash === '#qualificar' ? 'qualificar' : 'agenda');
 let dataReady = false;
 let currentView = null;
 
 function applyView(view) {
   if (view === 'store' && dataReady) renderStore(location.hash.slice(6));
+  if (view === 'league' && dataReady) renderLeague(location.hash.slice(6));
   if (view === 'player' && dataReady) renderPlayer(decodeURIComponent(location.hash.slice(9)));
   if (view === 'qualificar' && dataReady) renderQualify();
-  if (!['store', 'player', 'qualificar'].includes(view)) document.title = 'Torneios MTG Portugal — Agenda de torneios competitivos de Magic';
-  const changed = view !== currentView || view === 'store' || view === 'player';
+  if (!['store', 'league', 'player', 'qualificar'].includes(view)) document.title = 'Torneios MTG Portugal — Agenda de torneios competitivos de Magic';
+  const changed = view !== currentView || view === 'store' || view === 'league' || view === 'player';
   swapSearch(currentView, view);
   currentView = view;
   document.body.dataset.view = view;
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('active', e.id === view));
-  const navView = view === 'player' ? 'winners' : view; // a página de jogador pertence aos Vencedores
+  const navView = view === 'player' ? 'winners' : view === 'league' ? 'agenda' : view; // jogador → Vencedores; liga → Agenda
   document.querySelectorAll('[data-view]').forEach(b => { const is = b.dataset.view === navView; b.classList.toggle('active', is); b.setAttribute('aria-current', is ? 'page' : 'false'); });
   if (!changed) return;
   const target = location.hash.startsWith('#m-') ? document.getElementById(location.hash.slice(1)) : null;
@@ -1414,7 +1463,7 @@ document.getElementById('past').addEventListener('click', ev => {
 const QUICK = [
   { label: 'Todos', circuit: null, place: null },
   { label: 'RCQ', circuit: n => n.values[0].startsWith('RCQ:'), place: null, cls: 'rcq' },
-  { label: 'LPP', circuit: n => n.values[0] === 'type:LPP', place: null, cls: 'lpp' },
+  { label: 'LPP', title: 'Liga Portuguesa de Pauper', circuit: n => n.values[0] === 'type:LPP', place: null, cls: 'lpp' },
   { label: 'RTN', circuit: n => n.values[0] === 'type:Road to Nationals', place: null, cls: 'road to nationals' },
   { label: 'Internacionais', circuit: null, place: n => n.id === 'intl' },
 ];
@@ -1427,7 +1476,7 @@ function renderQuick() {
     if ((q.circuit && !c.length) || (q.place && !pl.length)) return '';
     // Cada atalho só mexe no seu filtro: RCQ/LPP no circuito, Internacionais no «Onde»; «Todos» limpa os dois.
     const on = q.circuit ? sameSet(sel.circuit, c) : q.place ? sameSet(sel.place, pl) : !sel.circuit.size && !sel.place.size;
-    return `<button type="button" class="quick ${q.cls ? typeClass({ typeKey: q.cls }) : ''}" data-quick="${i}" aria-pressed="${on}">${q.label}</button>`;
+    return `<button type="button" class="quick ${q.cls ? typeClass({ typeKey: q.cls }) : ''}" data-quick="${i}" aria-pressed="${on}"${q.title ? ` title="${esc(q.title)}"` : ''}>${q.label}</button>`;
   }).join('');
 }
 document.getElementById('quick-types').addEventListener('click', ev => {
@@ -1454,6 +1503,7 @@ const FEEDS = [
   { file: 'calendar.ics', title: 'Todos os torneios', desc: 'Torneios em Portugal, internacionais e datas importantes.', filter: () => true },
   { file: 'calendar-rcq.ics', title: 'Só RCQs', desc: 'Regional Championship Qualifiers em Portugal.', filter: e => e.typeKey === 'rcq' },
   { file: 'calendar-internacional.ics', title: 'Só internacionais', desc: 'Spotlights, Regional Championships, Pro Tours e Worlds.', filter: e => e.scope === 'internacional' },
+  { file: 'calendar-lpp.ics', title: 'Só LPP', desc: 'Liga Portuguesa de Pauper: etapas, qualificadores e final.', filter: e => e.typeKey === 'lpp' },
 ];
 function openSubscribe(only) {
   if (!dialog.open) originFocus = document.activeElement;

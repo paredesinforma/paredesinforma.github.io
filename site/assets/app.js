@@ -497,7 +497,7 @@ function whenPrice(e) {
   const price = e.scope === 'portugal' ? (e.preco != null ? (e.preco === 0 ? 'Grátis' : euro(e.preco)) : (e.precoTexto ? '' : 'preço a confirmar')) : '';
   return [time, price].filter(Boolean).join(' · ');
 }
-function rowHtml(e, { inStore = false } = {}) {
+function rowHtml(e, { inStore = false, day = 0 } = {}) {
   // Três colunas: tipo, onde (loja/evento + local) e formato, com a hora e o preço por baixo do formato.
   // Na página da loja, o título é o formato (o tipo já está na etiqueta) e não se repete o nome nem a localidade da loja.
   const place = inStore ? '' : placeLine(e);
@@ -505,7 +505,9 @@ function rowHtml(e, { inStore = false } = {}) {
   const wp = whenPrice(e);
   const multi = e.dateStart !== e.dateEnd;
   const n = spanDays(e);
-  const range = multi ? `<span class="range-pill">${esc(rangeLabel(e, true))} · ${n} dias</span>` : '';
+  const dayed = isDayed(e);
+  const dayNo = dayed ? (day || 1) : 0;
+  const range = dayed ? `<span class="range-pill">Dia ${dayNo} de ${n}</span>` : multi ? `<span class="range-pill">${esc(rangeLabel(e, true))} · ${n} dias</span>` : '';
   const dist = !inStore && distanceKm(e);
   const placeHtml = (e.evento && !inStore ? `<span class="evento-of">${esc(e.evento)}</span>${place ? ' · ' : ''}` : '') + (place ? esc(place) + flagHtml(e) : '')
     + (dist != null && dist !== false ? `<span class="near-km"> · ${esc(kmText(dist))}</span>` : '');
@@ -513,7 +515,7 @@ function rowHtml(e, { inStore = false } = {}) {
   // Computador (pedido do Mário, 25/11): formato e hora/preço numa linha por baixo da etiqueta, sem 3.ª coluna.
   // Formato sozinho numa linha e, por baixo, hora · preço (escolha do Mário, 25/11).
   const typeMeta = inStore ? '' : `<span class="type-meta"><b class="${fmt ? '' : 'pending'}">${esc(fmt || 'Formato a confirmar')}</b>${wp ? `<span class="tm-wp">${esc(wp)}</span>` : ''}</span>`;
-  return `<button type="button" class="event-row ${typeClass(e)}${inStore ? ' in-store' : ''}${e.scope === 'internacional' ? ' intl' : ''}${isPastEvent(e) ? ' is-past' : ''}" data-id="${esc(e.id)}" aria-label="Detalhes de ${esc(displayName(e))}, ${esc(formatDate(e.dateStart))}">`
+  return `<button type="button" class="event-row ${typeClass(e)}${dayNo > 1 ? ' day-cont' : ''}${inStore ? ' in-store' : ''}${e.scope === 'internacional' ? ' intl' : ''}${isPastEvent(e) ? ' is-past' : ''}" data-id="${esc(e.id)}"${dayNo ? ` data-day="${dayNo}"` : ''} aria-label="Detalhes de ${esc(displayName(e))}, ${esc(dayNo ? formatDate(addDaysTo(e.dateStart, dayNo - 1)) + ' (dia ' + dayNo + ' de ' + n + ')' : formatDate(e.dateStart))}">`
     + `<span class="event-type">${typePillHtml(e)}${range}${isPastEvent(e) ? '<span class="past-pill">Terminado</span>' : ''}${typeMeta}</span>`
     + `<span class="event-main"><span class="store">${esc(inStore ? fmt || 'Formato a confirmar' : displayName(e))}${newPill(e)}</span>${placeHtml ? `<span class="subline">${placeHtml}</span>` : ''}<span class="meta-m">${meta}</span>${qualifiesFor(e) ? `<span class="qualifies">Qualifica para ${esc(qualifiesFor(e))}</span>` : ''}</span>`
     + `<span class="format-col${fmt || inStore ? '' : ' pending'}">${inStore ? '' : esc(fmt || 'Formato a confirmar')}${wp ? `<small class="when-price">${esc(wp)}</small>` : ''}</span></button>`;
@@ -527,6 +529,16 @@ function infoHtml(e) {
   return `<button type="button" class="info-row ${typeClass(e)}" data-id="${esc(e.id)}" aria-label="${esc(e.tipo)}: ${esc(e.title)}, ${esc(multi ? rangeLabel(e) : formatDate(e.dateStart))}"><span class="info-kind">${esc(typeLabel(e))}</span>${range}<span class="info-name">${esc(e.title)}</span>${when ? `<span class="info-when">${esc(when)}</span>` : ''}</button>`;
 }
 
+/** Eventos grandes de vários dias (Spotlight, RC, Pro Tour, Worlds): um cartão por dia, tudo o mesmo evento. */
+const DAYED_TYPES = new Set(['spotlight', 'regional championship', 'pro tour', 'world championship']);
+const isDayed = e => e.dateStart !== e.dateEnd && DAYED_TYPES.has(e.typeKey);
+const addDaysTo = (date, n) => { const d = asDate(date); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+/** DIAS: «Dia 2: texto» (uma linha por dia) → { 2: 'texto' }. */
+function diasMap(e) {
+  const m = {};
+  for (const l of e.dias || []) { const x = /^\s*dia\s*(\d+)\s*[:\-–]\s*(.+)$/i.exec(l); if (x) m[+x[1]] = x[2].trim(); }
+  return m;
+}
 /** Dia seguinte de um evento com vários dias: linha discreta que abre o mesmo evento (não é outro torneio). */
 function contHtml(e, date) {
   const label = `Dia ${daysBetween(e.dateStart, date) + 1} de ${spanDays(e)}`;
@@ -580,6 +592,8 @@ function monthsHtml(filtered, withMilestones, { past = false, idPrefix = withMil
     if (isInfo(e)) day.info.push(e);
     else { day.events.push(e); months.get(e.dateStart.slice(0, 7)).total++; }
   }
+  // Eventos grandes de vários dias: cada dia tem o seu cartão (mesmo sem outros torneios nesse dia).
+  for (const e of filtered) if (isDayed(e)) for (let i = 1; i < spanDays(e); i++) { const d = addDaysTo(e.dateStart, i); if (past || d >= today) dayFor(d); }
   // Eventos de vários dias já começados: há sempre um cartão de hoje com «A decorrer».
   if (!past) for (const e of filtered) if (e.dateStart < today && e.dateEnd >= today) dayFor(today);
   if (withMilestones) for (const m of milestones) {
@@ -604,7 +618,7 @@ function monthsHtml(filtered, withMilestones, { past = false, idPrefix = withMil
       const label = `${rel ? rel + ', ' : ''}${longWeek[dt.getDay()]}, ${dt.getDate()} de ${months_[dt.getMonth()]} de ${dt.getFullYear()}`;
       return `<article class="day-card" data-date="${date}" aria-label="${esc(label)}"><div class="day-head"><span class="day-num" aria-hidden="true">${dt.getDate()}</span><span class="day-names"><span class="day-wd">${longWeek[dt.getDay()]}${rel ? ` <span class="day-rel">${rel}</span>` : ''}</span><span class="day-mon">${months_[dt.getMonth()]} ${dt.getFullYear()}${!rel && countdown(date) ? ` · <span class="day-countdown">${countdown(date)}</span>` : ''}</span></span>${count ? `<span class="day-count">${count}</span>` : ''}</div>`
         + day.before.join('') + day.events.map(e => rowHtml(e, { inStore })).join('') + day.info.map(infoHtml).join('')
-        + cont.map(e => contHtml(e, date)).join('') + day.after.join('') + `</article>`;
+        + cont.map(e => isDayed(e) ? rowHtml(e, { inStore, day: daysBetween(e.dateStart, date) + 1 }) : contHtml(e, date)).join('') + day.after.join('') + `</article>`;
     }).join('');
     const total = g.total ? plural(g.total, 'torneio', 'torneios') : '';
     return `<section class="month-block"${idPrefix ? ` id="${idPrefix}-${key}"` : ''} aria-label="${months_[g.date.getMonth()]} ${g.date.getFullYear()}"><div class="month-title"><h2>${months_[g.date.getMonth()]}</h2><span class="year">${g.date.getFullYear()}</span><span class="total">${total}</span></div>${mi === 0 && !past ? (inStore ? COL_HEAD_STORE : COL_HEAD) : ''}${cards}</section>`;
@@ -677,7 +691,7 @@ function renderEvents() {
 
 eventsEl.addEventListener('click', ev => {
   const el = ev.target.closest('[data-id]');
-  if (el) openDetails(el.dataset.id);
+  if (el) openDetails(el.dataset.id, +el.dataset.day || 0);
 });
 document.getElementById('store').addEventListener('click', ev => {
   const el = ev.target.closest('[data-id]');
@@ -956,12 +970,14 @@ async function shareLink(url, title) {
 const dialog = document.getElementById('detail-dialog');
 let originFocus = null;
 
-function openDetails(id) {
+function openDetails(id, day = 0) {
   const e = events.find(x => x.id === id);
   if (!e) return;
-  originFocus = document.activeElement;
+  const nDays = isDayed(e) ? spanDays(e) : 0;
+  const dayNo = nDays ? Math.min(Math.max(day || 1, 1), nDays) : 0;
+  if (!dialog.open) originFocus = document.activeElement;
   const name = displayName(e);
-  const dateMeta = e.dateStart === e.dateEnd ? formatDate(e.dateStart) : `${rangeLabel(e)} ${asDate(e.dateEnd).getFullYear()}`;
+  const dateMeta = dayNo ? formatDate(addDaysTo(e.dateStart, dayNo - 1)) : e.dateStart === e.dateEnd ? formatDate(e.dateStart) : `${rangeLabel(e)} ${asDate(e.dateEnd).getFullYear()}`;
 
   // Cabeçalho: data e horário numa linha; etiquetas só com o tipo (+ round) e o formato.
   // Só a hora de início (a hora de fim é apenas um slot no calendário); com check-in, a hora já está nos factos.
@@ -969,6 +985,7 @@ function openDetails(id) {
   const when = [dateMeta, time].filter(Boolean).join(' · ');
   const tabs = [
     `<span class="dialog-tab dialog-type ${typeClass(e)}">${esc([typeName(e.tipo), e.fase, roundText(e)].filter(Boolean).join(' · '))}</span>`,
+    ...(dayNo ? [`<span class="dialog-tab">Dia ${dayNo} de ${nDays}</span>`] : []),
     ...(isInfo(e) ? [] : [`<span class="dialog-tab${e.formato ? '' : ' muted'}">${esc(e.formato ? `${e.formato}${e.set ? ' · ' + e.set : ''}` : 'Formato a confirmar')}</span>`]),
   ];
 
@@ -979,6 +996,7 @@ function openDetails(id) {
   if (e.checkin) fact('Check-in', e.checkin);
   if (e.scope === 'portugal' && !isInfo(e)) fact('Juiz', e.juiz || 'A confirmar', !e.juiz);
 
+  if (dayNo) fact('Evento todo', `${rangeLabel(e)} ${asDate(e.dateEnd).getFullYear()}`);
   const list = (title, items) => (items && items.length ? `<div class="detail-section"><h3>${esc(title)}</h3><ul>${items.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : '');
   const sub = [];
   const addr = addressOf(e);
@@ -992,6 +1010,7 @@ function openDetails(id) {
   document.getElementById('dialog-body').innerHTML =
     `<div class="dialog-top has-btns"><div><div class="dialog-meta">${esc(when)}</div><h2 id="modal-title">${esc(name)}</h2>${sub.map(s => `<div class="dialog-location">${esc(s)}</div>`).join('')}</div><div class="dialog-top-btns"><div class="cal-pop"><button type="button" class="dialog-share" id="cal-toggle" aria-expanded="false" aria-controls="cal-menu" aria-label="Adicionar ao calendário" title="Adicionar ao calendário">${ICONS.cal}</button><div class="cal-menu" id="cal-menu" hidden><span class="cal-menu-title">Adicionar ao calendário</span><a href="${esc(googleCalendarUrl(e))}" target="_blank" rel="noopener">Google Calendar</a><a href="#" class="ics-link" data-name="${esc(icsName)}">Apple / Outlook</a></div></div><button type="button" class="dialog-share" id="share-event" aria-label="Partilhar torneio" title="Partilhar torneio">${ICONS.share}<span class="share-msg" aria-live="polite"></span></button><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar detalhes"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>`
     + `<div class="dialog-tabs">${tabs.join('')}</div>`
+    + (dayNo ? `<div class="day-tabs" role="group" aria-label="Dias do evento">${Array.from({ length: nDays }, (_, i) => { const d = addDaysTo(e.dateStart, i); return `<button type="button" class="day-tab${i + 1 === dayNo ? ' on' : ''}" data-daytab="${i + 1}" aria-pressed="${i + 1 === dayNo}">${shortWeek[asDate(d).getDay()]} ${asDate(d).getDate()}</button>`; }).join('')}</div>` + (diasMap(e)[dayNo] ? `<div class="day-today"><b>Neste dia</b>${esc(diasMap(e)[dayNo])}</div>` : '') : '')
     + (qualifiesFor(e) ? `<div class="dialog-qualifica">Qualifica para <b>${esc(qualifiesFor(e))}</b> <a href="#qualificar" class="qualify-link">Como funciona?</a></div>` : '')
     + (facts.length ? `<dl class="facts">${facts.join('')}</dl>` : '')
     + list('Prémios', e.premios)
@@ -1042,7 +1061,8 @@ function openDetails(id) {
     if (msg) { const label = btn.querySelector('.share-msg'); label.textContent = msg; btn.classList.add('done'); setTimeout(() => { label.textContent = ''; btn.classList.remove('done'); }, 2000); }
   });
   if (urlReady) { const p = currentParams(); p.set('t', e.id); writeUrl(p); }
-  dialog.showModal();
+  document.querySelectorAll('[data-daytab]').forEach(b => b.addEventListener('click', () => openDetails(e.id, +b.dataset.daytab)));
+  if (!dialog.open) dialog.showModal();
   document.getElementById('close-dialog').addEventListener('click', () => dialog.close());
   document.getElementById('close-dialog').focus();
 }

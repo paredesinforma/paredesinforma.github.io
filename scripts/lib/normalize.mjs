@@ -12,7 +12,7 @@ const FIELD_ALIASES = {
   LOCALIDADE: 'localidade', DISTRITO: 'distrito', PAIS: 'pais', 'PAÍS': 'pais',
   SET: 'set', PRECO: 'preco', 'PREÇO': 'preco', CHECKIN: 'checkin', 'CHECK-IN': 'checkin',
   JUIZ: 'juiz', 'JUÍZ': 'juiz', VAGAS: 'vagas', LIGACAO: 'ligacao', 'LIGAÇÃO': 'ligacao',
-  PREMIOS: 'premios', 'PRÉMIOS': 'premios', NOTAS: 'notas', EVENTO: 'evento',
+  PREMIOS: 'premios', 'PRÉMIOS': 'premios', NOTAS: 'notas', EVENTO: 'evento', DIAS: 'dias',
   QUALIFICA: 'qualifica', 'QUALIFICA PARA': 'qualifica',
   'DETALHES ORIGINAIS': 'detalhes', REVER: 'rever', SITE: 'site',
 };
@@ -55,7 +55,7 @@ const clean = v => {
 // ---------- descrição ----------
 
 const SOFT = '\u0000'; // marcador interno de quebra de linha "suave"
-const LIST_FIELDS = new Set(['premios', 'notas']);
+const LIST_FIELDS = new Set(['premios', 'notas', 'dias']);
 const PRIZE_RE = /(promo|pr[ée]mio|\btop\b|vencedor|booster|store credit|\bsc\b|\d+\s?[ºª°]|lugar|playmat|ta[çc]a|pins?\b)/i;
 const NOT_PRIZE_RE = /^(torneio|check-?in|judge|juiz|in[íi]cio|inscri[çc][ãa]o|rel\b|decklist)|^(standard|sealed|modern|pioneer|pauper|legacy|draft|limited|commander)\b.*\d+\s?€/i;
 /** Linhas de prémios dos detalhes originais (para eventos antigos sem o campo PREMIOS). */
@@ -356,6 +356,7 @@ export function normalizeEvent(raw) {
     vagas,
     ligacao,
     premios,
+    dias: list('dias'),
     premiosDosDetalhes: !premiosCampo.length && premios.length > 0,
     notas: list('notas').concat(loose),
     detalhesOriginais: detalhes,

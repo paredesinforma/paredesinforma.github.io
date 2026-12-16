@@ -258,11 +258,11 @@ test('9. cada evento aparece uma só vez e as contagens não mudam com as linhas
   const page = await open({ width: 1280 });
   await showAll(page);
   const r = await page.eval(`(() => {
-    const ids = [...document.querySelectorAll('.event-row')].map(e => e.dataset.id);
+    const ids = [...document.querySelectorAll('.event-row:not(.day-cont)')].map(e => e.dataset.id);
     const infoIds = [...document.querySelectorAll('.info-row')].map(e => e.dataset.id);
-    const months = [...document.querySelectorAll('.month-block')].map(m => ({ total: m.querySelector('.total').textContent, rows: m.querySelectorAll('.event-row').length }));
-    const days = [...document.querySelectorAll('.day-card')].map(c => ({ count: c.querySelector('.day-count')?.textContent || '', rows: c.querySelectorAll('.event-row').length, info: c.querySelectorAll('.info-row').length }));
-    return { count: document.getElementById('count').textContent, ids, infoIds, months, days, cont: document.querySelectorAll('.cont-row').length };
+    const months = [...document.querySelectorAll('.month-block')].map(m => ({ total: m.querySelector('.total').textContent, rows: m.querySelectorAll('.event-row:not(.day-cont)').length }));
+    const days = [...document.querySelectorAll('.day-card')].map(c => ({ count: c.querySelector('.day-count')?.textContent || '', rows: c.querySelectorAll('.event-row:not(.day-cont)').length, info: c.querySelectorAll('.info-row').length }));
+    return { count: document.getElementById('count').textContent, ids, infoIds, months, days, cont: document.querySelectorAll('.cont-row, .day-cont').length };
   })()`);
   assert.equal(new Set(r.ids).size, r.ids.length, 'há torneios repetidos');
   assert.equal(new Set(r.infoIds).size, r.infoIds.length, 'há datas informativas repetidas');
@@ -287,23 +287,23 @@ test('10. eventos de vários dias: intervalo no primeiro dia e «A decorrer · D
     assert.ok(!/A DECORRER/i.test(d16), `dia futuro sem «A decorrer»: ${d16}`);
     // Regional Championship 5–7 Mar: intervalo no dia 5, continuação no dia 7 (cartão do fim da Round 3).
     const d5 = await card('Sexta-feira, 5 de Março de 2027');
-    assert.ok(d5.includes('5–7 Mar · 3 dias') && d5.includes('Regional Championship Exemplo'), `5 Mar: ${d5}`);
+    assert.ok(/Dia 1 de 3/.test(d5) && d5.includes('Regional Championship Exemplo'), `5 Mar: ${d5}`);
     const d7 = await card('Domingo, 7 de Março de 2027');
-    assert.match(d7, /Regional Championship Exemplo\s*Dia 3 de 3/, `7 Mar: ${d7}`);
+    assert.match(d7, /Dia 3 de 3[\s\S]*Regional Championship Exemplo/, `7 Mar: ${d7}`);
     assert.ok(!/\d+ torneio/.test(d7), `7 Mar não conta o RC como torneio desse dia: ${d7}`);
     // A linha «A decorrer» abre o mesmo evento e não tem preço.
     const r = await page.eval(`(() => {
-      const c = [...document.querySelectorAll('.cont-row')].find(x => x.textContent.includes('Regional Championship Exemplo'));
-      const first = [...document.querySelectorAll('.event-row')].find(x => x.textContent.includes('Regional Championship Exemplo'));
+      const c = [...document.querySelectorAll('.day-cont[data-day="3"]')].find(x => x.textContent.includes('Regional Championship Exemplo'));
+      const first = [...document.querySelectorAll('.event-row:not(.day-cont)')].find(x => x.textContent.includes('Regional Championship Exemplo'));
       return { same: c.dataset.id === first.dataset.id, tag: c.tagName, price: !!c.querySelector('.price-col'), aria: c.getAttribute('aria-label') };
     })()`);
     assert.ok(r.same && r.tag === 'BUTTON' && !r.price, JSON.stringify(r));
-    assert.match(r.aria, /^Regional Championship Exemplo, dia 3 de 3/);
-    await page.eval(`(() => { const c = [...document.querySelectorAll('.cont-row')].find(x => x.textContent.includes('Regional Championship Exemplo')); c.focus(); c.click(); })()`);
+    assert.match(r.aria, /^Detalhes de Regional Championship Exemplo, .*\(dia 3 de 3\)/);
+    await page.eval(`(() => { const c = [...document.querySelectorAll('.day-cont[data-day="3"]')].find(x => x.textContent.includes('Regional Championship Exemplo')); c.focus(); c.click(); })()`);
     assert.ok((await page.eval(`document.getElementById('dialog-body').innerText`)).includes('Regional Championship Exemplo'));
     assert.ok(await page.eval(`document.getElementById('detail-dialog').open`));
     await page.eval(`document.getElementById('close-dialog').click()`);
-    assert.ok(await page.eval(`document.activeElement.classList.contains('cont-row')`), 'o foco volta à linha que abriu o modal');
+    assert.ok(await page.eval(`document.activeElement.classList.contains('day-cont')`), 'o foco volta à linha que abriu o modal');
     // Filtros aplicam-se também às continuações.
     await pick(page, 'circuit', 'Spotlight');
     assert.ok(!(await page.eval(`document.getElementById('events').innerText`)).includes('Regional Championship Exemplo'));
@@ -624,7 +624,7 @@ test('19. internacionais mostram «Cidade, País» e a bandeira; sem legenda das
 test('20. contador separa Portugal e internacionais', { skip }, async () => {
   const page = await open({ width: 1280 });
   const r = await page.eval(`(() => {
-    const rows = [...document.querySelectorAll('.event-row')];
+    const rows = [...document.querySelectorAll('.event-row:not(.day-cont)')];
     const intl = rows.filter(r => r.classList.contains('intl')).length;
     return { count: document.getElementById('count').textContent, pt: rows.length - intl, intl };
   })()`);
@@ -905,7 +905,7 @@ test('26. Voltar depois de «Ver a loja» regressa ao torneio; cartão de hoje c
   await page.eval(`document.getElementById('close-dialog').click()`);
   // Evento de vários dias já começado: o cartão de hoje existe e tem «A decorrer».
   await page.eval(`(() => { today = '2027-03-06'; buildFilters(); renderEvents(); })()`);
-  const first = await page.eval(`(() => { const c = document.querySelector('.day-card[data-date="2027-03-06"]'); return c ? { cont: c.querySelectorAll('.cont-row').length, rel: c.querySelector('.day-rel')?.textContent || '' } : null; })()`);
+  const first = await page.eval(`(() => { const c = document.querySelector('.day-card[data-date="2027-03-06"]'); return c ? { cont: c.querySelectorAll('.cont-row, .day-cont').length, rel: c.querySelector('.day-rel')?.textContent || '' } : null; })()`);
   assert.ok(first && first.cont >= 1, `cartão de hoje com «A decorrer»: ${JSON.stringify(first)}`);
   await page.eval(`(() => { today = '2026-11-23'; buildFilters(); renderEvents(); })()`);
   // Pesquisa pelo país (também quando vem da localização) e pela época.
@@ -1379,6 +1379,28 @@ test('22f. mapa: botão Mapa/Lista, um ponto por loja (ou grupo), tocar mostra o
   assert.equal(await page.eval(`document.querySelectorAll('.pt-store .pt-ev').length`), 2);
   await page.eval(`document.getElementById('map-toggle').click()`);
   assert.equal(await page.eval(`document.querySelectorAll('.event-row').length`), 3, 'volta à lista');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('31. eventos grandes de vários dias: um cartão por dia e detalhe com o programa desse dia (DIAS)', { skip }, async () => {
+  const page = await open({ width: 390 });
+  const r = await page.eval(`(() => {
+    const e = events.find(x => x.title === 'Regional Championship Exemplo');
+    const rows = [...document.querySelectorAll('.event-row')].filter(x => x.dataset.id === e.id);
+    openDetails(e.id, 2);
+    const body = document.getElementById('dialog-body').innerText;
+    const tabs = [...document.querySelectorAll('.day-tab')].map(b => b.textContent + ':' + b.getAttribute('aria-pressed'));
+    document.querySelector('[data-daytab="1"]').click();
+    const body1 = document.getElementById('dialog-body').innerText;
+    return { dias: e.dias, rows: rows.map(x => x.dataset.day), body, tabs, body1, open: document.getElementById('detail-dialog').open };
+  })()`);
+  assert.deepEqual(r.rows, ['1', '2', '3'], JSON.stringify(r.rows));
+  assert.deepEqual(r.dias, ['Dia 1: Abertura do recinto às 09:00', 'Dia 2: Main Event, rondas 1 a 8']);
+  assert.ok(r.body.includes('Neste dia') && r.body.includes('Main Event, rondas 1 a 8') && r.body.includes('Dia 2 de 3'), r.body);
+  assert.equal(r.tabs.length, 3);
+  assert.ok(r.body1.includes('Abertura do recinto às 09:00') && !r.body1.includes('rondas 1 a 8'), r.body1);
+  assert.ok(r.open);
   assert.deepEqual(page.errors, []);
   await page.close();
 });

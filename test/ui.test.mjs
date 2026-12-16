@@ -1478,6 +1478,8 @@ test('22f. mapa: botão Mapa/Lista, um ponto por loja (ou grupo), tocar mostra o
   assert.deepEqual(a, { dots: 2, label: 'Lista', rows: 0 });
   await page.eval(`document.querySelector('.pt-dot[data-store^="Loja A"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
   assert.equal(await page.eval(`document.querySelectorAll('.pt-store .pt-ev').length`), 2);
+  // No telemóvel, depois de tocar num ponto a lista da loja fica à vista (sem ter de descer à mão).
+  await page.waitFor(`document.querySelector('.pt-side').getBoundingClientRect().top < innerHeight * 0.55`);
   await page.eval(`document.getElementById('map-toggle').click()`);
   assert.equal(await page.eval(`document.querySelectorAll('.event-row').length`), 3, 'volta à lista');
   assert.deepEqual(page.errors, []);

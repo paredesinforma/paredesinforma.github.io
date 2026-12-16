@@ -1241,8 +1241,15 @@ function mapHtml(list) {
 }
 eventsEl.addEventListener('click', ev => {
   const dot = ev.target.closest('.pt-dot');
-  if (dot) { mapSel = mapSel === dot.dataset.store ? null : dot.dataset.store; renderEvents(); }
+  if (dot) { mapSel = mapSel === dot.dataset.store ? null : dot.dataset.store; renderEvents(); if (mapSel) showMapSide(); }
 });
+// No telemóvel a lista da loja fica por baixo do mapa, fora do ecrã: depois de tocar num ponto, desce até ela.
+function showMapSide() {
+  const side = eventsEl.querySelector('.pt-side');
+  if (!side || side.getBoundingClientRect().top < innerHeight * 0.55) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  side.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+}
 eventsEl.addEventListener('keydown', ev => {
   const dot = ev.target.closest('.pt-dot');
   if (dot && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); dot.dispatchEvent(new MouseEvent('click', { bubbles: true })); }

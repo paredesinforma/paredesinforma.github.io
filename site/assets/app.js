@@ -491,7 +491,8 @@ function renderNewBanner() {
 const newPill = e => (isNew(e) && !(soNovos || events.filter(isNew).length >= NEW_BANNER_MIN) ? ' <span class="new-pill" title="Acrescentado desde a tua última visita">Novo</span>' : '');
 
 // RCQ sem destino ainda anunciado (ex.: Round 3): diz-se que o RC está por anunciar, em vez de não dizer nada.
-const qualifiesFor = e => e.qualifica || (e.typeKey === 'rcq' && !isPastEvent(e) ? 'Regional Championship a anunciar' : '');
+// O RC de cada round tem um só nome em todo o site: o das listas oficiais («RC Praga 2027»); o do calendário só serve se a lista não o disser.
+const qualifiesFor = e => (e.typeKey === 'rcq' && e.ronda && rcOf(e.epoca, e.ronda)) || e.qualifica || (e.typeKey === 'rcq' && !isPastEvent(e) ? 'Regional Championship a anunciar' : '');
 
 // Hora e preço na lista (decisão de 24/11): as horas variam entre lojas. Hora = início no calendário (check-in).
 function whenPrice(e) {
@@ -807,7 +808,7 @@ function renderQualify() {
   const short = d0 => { const d = asDate(d0); return `${d.getDate()} ${mon3(d)} ${d.getFullYear()}`; };
   const status = m => (m.end < today ? 'Terminada' : m.start > today ? `Começa a ${short(m.start)}` : `A decorrer · termina a ${short(m.end)}`);
     const fmtOf = m => (m.label || '').split('·').slice(1).join('·').trim();
-  const rows = rounds.filter(m => seasons.includes(m.season)).map(m => `<tr${m === current ? ' class="current"' : ''}><th scope="row">Round ${esc(roundNum(m.ronda))} · ${esc(m.season)}</th><td>${esc(short(m.start))} – ${esc(short(m.end))}</td><td>${esc(fmtOf(m) || '—')} <small>ou Sealed</small></td><td>${esc(m.qualifica || 'RC a anunciar')}</td><td>${esc(status(m))}</td></tr>`).join('');
+  const rows = rounds.filter(m => seasons.includes(m.season)).map(m => `<tr${m === current ? ' class="current"' : ''}><th scope="row">Round ${esc(roundNum(m.ronda))} · ${esc(m.season)}</th><td>${esc(short(m.start))} – ${esc(short(m.end))}</td><td>${esc(fmtOf(m) || '—')} <small>ou Sealed</small></td><td>${esc(rcOf(m.season, m.ronda) || m.qualifica || 'RC a anunciar')}</td><td>${esc(status(m))}</td></tr>`).join('');
   document.title = 'Como qualificar — Torneios MTG Portugal';
   el.innerHTML = `<div class="store-page qualify">
     <a href="#agenda" class="back-link">← Agenda</a>

@@ -1078,8 +1078,11 @@ test('33. lote 1: atalhos mantêm o «Onde», inscrição na loja, RC a anunciar
   assert.match(await page.eval(`document.getElementById('updated-ago').textContent`), /actualizado (agora|há|ontem)/);
   assert.match(await page.eval(`document.getElementById('count').textContent`), COUNT_RE);
   // RCQ futuro sem destino: «Regional Championship a anunciar».
-  const rcq = await page.eval(`(() => { const e = events.find(x => x.typeKey === 'rcq' && !isPastEvent(x)); if (!e) return null; delete e.qualifica; renderEvents(); return document.querySelector('.event-row[data-id="' + e.id + '"] .qualifies')?.textContent || ''; })()`);
+  const rcq = await page.eval(`(() => { const e = events.find(x => x.typeKey === 'rcq' && !isPastEvent(x)); if (!e) return null; const saved = winRounds; winRounds = []; delete e.qualifica; renderEvents(); const t = document.querySelector('.event-row[data-id="' + e.id + '"] .qualifies')?.textContent || ''; winRounds = saved; return t; })()`);
   if (rcq !== null) assert.equal(rcq, 'Qualifica para Regional Championship a anunciar');
+  // Com o RC da round nas listas oficiais, o nome é o mesmo que em Vencedores («RC Praga 2027»), não o do calendário.
+  const same = await page.eval(`(() => { const e = events.find(x => x.typeKey === 'rcq' && !isPastEvent(x)); if (!e) return null; winRounds = [{ season: e.epoca || null, round: e.ronda, rc: 'RC Praga 2027' }]; e.qualifica = 'Regional Championship Prague'; renderEvents(); return document.querySelector('.event-row[data-id="' + e.id + '"] .qualifies')?.textContent || ''; })()`);
+  if (same !== null) assert.equal(same, 'Qualifica para RC Praga 2027');
   // Torneio em Portugal sem link: a acção principal é a inscrição na loja.
   const act = await page.eval(`(() => { const e = events.find(x => x.scope === 'portugal' && !x.ligacao && !isInfo(x)); if (!e) return null; openDetails(e.id); const a = document.querySelector('#dialog-actions .primary, #dialog-actions .unavailable'); return a.textContent; })()`);
   if (act !== null) assert.match(act, /^Inscrição na loja/);

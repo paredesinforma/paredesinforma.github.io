@@ -471,9 +471,22 @@ let novoDesde = (() => {
   } catch (e) { return null; }
 })();
 const createdAt = e => (e.criadoEm ? Date.parse(e.criadoEm) : asDate(e.criado).getTime());
-const isNew = e => !!e.criado && !isInfo(e) && !isPastEvent(e) && e.criado <= today && (asDate(today) - asDate(e.criado)) / 864e5 <= NEW_DAYS
-  && (novoDesde == null || !(createdAt(e) <= novoDesde));
-const newPill = e => (isNew(e) ? ' <span class="new-pill" title="Acrescentado desde a tua última visita">Novo</span>' : '');
+// Primeira visita (sem registo anterior): sem etiquetas, senão quase tudo aparece como «Novo».
+const isNew = e => novoDesde != null && !!e.criado && !isInfo(e) && !isPastEvent(e) && e.criado <= today && (asDate(today) - asDate(e.criado)) / 864e5 <= NEW_DAYS
+  && createdAt(e) > novoDesde;
+// Com muitos novos de uma vez, as etiquetas deixam de dizer alguma coisa: aviso único no topo, com «Ver» para filtrar.
+const NEW_BANNER_MIN = 9;
+let soNovos = false;
+function renderNewBanner() {
+  const box = document.getElementById('new-banner');
+  if (!box) return;
+  const n = events.filter(isNew).length;
+  if (!n || (n < NEW_BANNER_MIN && !soNovos)) { soNovos = soNovos && n > 0; box.hidden = true; return; }
+  box.hidden = false;
+  box.querySelector('.nb-text').textContent = `${n} torneios novos desde a tua última visita`;
+  box.querySelector('.nb-btn').textContent = soNovos ? 'Ver todos' : 'Ver';
+}
+const newPill = e => (isNew(e) && !(soNovos || events.filter(isNew).length >= NEW_BANNER_MIN) ? ' <span class="new-pill" title="Acrescentado desde a tua última visita">Novo</span>' : '');
 
 // RCQ sem destino ainda anunciado (ex.: Round 3): diz-se que o RC está por anunciar, em vez de não dizer nada.
 const qualifiesFor = e => e.qualifica || (e.typeKey === 'rcq' && !isPastEvent(e) ? 'Regional Championship a anunciar' : '');
@@ -624,14 +637,15 @@ function activeChips() {
 }
 function renderEvents() {
   const q = normalize($('#search').value.trim());
-  const filtered = events.filter(e => matches(e, q));
+  const filtered = events.filter(e => matches(e, q) && (!soNovos || isNew(e)));
+  renderNewBanner();
   // «actualizado há X» ao lado do contador: é o que diz que a agenda está em dia.
   $('#count').textContent = countText(filtered);
   const ago = document.getElementById('updated-ago');
   if (generatedAt) { ago.textContent = `· actualizado ${agoText(generatedAt)}`; ago.title = `Última actualização: ${generatedStamp}`; }
   renderQuick();
   // «Limpar filtros» só aparece quando há algum filtro ou pesquisa activa.
-  $('#reset').hidden = !hasFilters() && !$('#search').value.trim() && !near;
+  $('#reset').hidden = !hasFilters() && !$('#search').value.trim() && !near && !soNovos;
   renderNear();
   for (const key of Object.keys(sel)) renderPanel(key);
   syncFiltersToUrl();
@@ -1098,7 +1112,7 @@ function swapSearch(from, to) {
   if (to === 'winners') { input.value = winQuery; input.placeholder = SEARCH_PH.winners; }
   else if (from === 'winners') { input.value = agendaQuery; input.placeholder = SEARCH_PH.agenda; }
 }
-document.getElementById('reset').addEventListener('click', () => { document.getElementById('search').value = ''; Object.values(sel).forEach(x => x.clear()); near = null; renderEvents(); });
+document.getElementById('reset').addEventListener('click', () => { document.getElementById('search').value = ''; Object.values(sel).forEach(x => x.clear()); near = null; soNovos = false; renderEvents(); });
 
 /* ---------- Mapa (fase 2 do «Perto de mim», 15/12): Portugal desenhado pelo site, um ponto por loja ----------
    Sem serviços externos: contorno simplificado de Portugal continental + Açores e Madeira num quadro à parte.
@@ -1199,6 +1213,7 @@ nearBox?.querySelector('.near-on').addEventListener('click', ev => {
   }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
 });
 nearBox?.querySelector('select').addEventListener('change', ev => { if (near) { near.km = +ev.target.value; renderEvents(); } });
+document.querySelector('#new-banner .nb-btn')?.addEventListener('click', () => { soNovos = !soNovos; renderEvents(); });
 nearBox?.querySelector('.near-off').addEventListener('click', () => { near = null; renderEvents(); nearBox.querySelector('.near-on').focus(); });
 document.getElementById('share-filters').addEventListener('click', async ev => {
   const btn = ev.currentTarget, msg = await shareLink(location.origin + location.pathname + '?' + currentParams().toString(), 'Torneios MTG Portugal');

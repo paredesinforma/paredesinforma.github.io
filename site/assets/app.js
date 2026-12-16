@@ -539,7 +539,7 @@ function rowHtml(e, { inStore = false, day = 0 } = {}) {
 let rcqBare = false;
 function rcqStripsHtml(upcoming) {
   rcqBare = false;
-  if (mapMode || !upcoming.length || !upcoming.every(e => e.typeKey === 'rcq' && e.ronda)) return '';
+  if ((mapMode && !sideMap()) || !upcoming.length || !upcoming.every(e => e.typeKey === 'rcq' && e.ronda)) return '';
   const rounds = new Map();
   for (const e of upcoming) {
     const k = (e.epoca || '') + '|' + e.ronda;
@@ -715,7 +715,24 @@ function renderEvents() {
   renderNear();
   for (const key of Object.keys(sel)) renderPanel(key);
   syncFiltersToUrl();
-  if (!filtered.length && mapMode) { eventsEl.innerHTML = mapHtml([]); return; }
+  const split = sideMap();
+  lastSplit = split;
+  const mt = document.getElementById('map-toggle');
+  if (mt) { mt.setAttribute('aria-pressed', String(mapMode)); mt.querySelector('.mt-label').textContent = mapMode && !split ? 'Lista' : 'Mapa'; }
+  // Mapa ao lado da lista: tocar num ponto filtra a lista para essa(s) loja(s).
+  const storeName = e => storeInfo(e)?.nome || e.loja || e.title;
+  let listed = filtered, selBar = '';
+  if (split && mapSel) {
+    const ids = new Set(mapSel.split('§'));
+    const only = filtered.filter(e => !isInfo(e) && ids.has(storeName(e) + '|' + (e.localidade || '')));
+    if (only.length) {
+      listed = only;
+      const names = [...new Set(only.map(storeName))], n = only.filter(e => !isPastEvent(e)).length;
+      selBar = `<div class="map-filter"><span>Só <b>${esc(names.join(', '))}</b> · ${plural(n, 'torneio', 'torneios')}</span><button type="button" class="map-filter-clear">Ver todas</button></div>`;
+    } else mapSel = null;
+  }
+  const withMap = (listHtml, mapList) => `<div class="map-split"><div class="map-list">${listHtml}</div><aside class="map-aside" aria-label="Mapa das lojas">${mapHtml(mapList, true)}</aside></div>`;
+  if (!filtered.length && mapMode && !split) { eventsEl.innerHTML = mapHtml([]); return; }
   if (!filtered.length) {
     $('#month-jump').innerHTML = '<option value="">Ir para mês…</option>';
     // Estado vazio: mostra os filtros ativos como botões que se tiram um a um, e esconde «Partilhar filtros».
@@ -725,20 +742,23 @@ function renderEvents() {
       + `<button type="button" class="empty-reset">Limpar todos os filtros</button></div>`;
     emptyChips = chips;
     document.getElementById('share-filters').hidden = true;
+    if (split) { eventsEl.innerHTML = withMap(eventsEl.innerHTML, []); placeMapLabels(); }
     return;
   }
   // Passados (com «Ver eventos passados»): numa seção própria por baixo, do mais recente para o mais antigo,
   // para a agenda continuar a abrir em hoje.
-  const upcoming = filtered.filter(e => !isPastEvent(e)), done = showPast ? filtered.filter(isPastEvent) : [];
+  const mapUpcoming = filtered.filter(e => !isPastEvent(e));
+  const upcoming = listed.filter(e => !isPastEvent(e)), done = showPast ? listed.filter(isPastEvent) : [];
   const strips = rcqStripsHtml(upcoming);
   const { months, sortedKeys, html } = upcoming.length ? monthsHtml(upcoming, true) : { months: new Map(), sortedKeys: [], html: '' };
   const pastPart = done.length ? monthsHtml(done, false, { past: true, idPrefix: 'mp' }) : null;
   const opt = (m, key) => { const g = m.get(key); return `<option value="${key}">${months_[g.date.getMonth()]} ${g.date.getFullYear()}</option>`; };
   $('#month-jump').innerHTML = '<option value="">Ir para mês…</option>' + sortedKeys.map(k => opt(months, k)).join('')
     + (pastPart ? `<optgroup label="Passados">${pastPart.sortedKeys.map(k => opt(pastPart.months, k).replace('value="', 'value="p')).join('')}</optgroup>` : '');
-  renderMonthChips(mapMode ? [] : sortedKeys.map(k => ({ key: k, date: months.get(k).date })));
-  eventsEl.innerHTML = strips + html + (pastPart ? `<section class="past-section" aria-label="Eventos passados"><h2 class="past-heading">Eventos passados <span>do mais recente para o mais antigo</span></h2>${pastPart.html}</section>` : '');
-  if (mapMode) { eventsEl.innerHTML = mapHtml(upcoming); placeMapLabels(); }
+  renderMonthChips(mapMode && !split ? [] : sortedKeys.map(k => ({ key: k, date: months.get(k).date })));
+  const listHtml = selBar + strips + html + (pastPart ? `<section class="past-section" aria-label="Eventos passados"><h2 class="past-heading">Eventos passados <span>do mais recente para o mais antigo</span></h2>${pastPart.html}</section>` : '');
+  if (!mapMode) eventsEl.innerHTML = listHtml;
+  else { eventsEl.innerHTML = split ? withMap(listHtml, mapUpcoming) : mapHtml(mapUpcoming); placeMapLabels(); }
 }
 
 eventsEl.addEventListener('click', ev => {
@@ -1199,7 +1219,9 @@ document.getElementById('reset').addEventListener('click', () => { document.getE
 /* ---------- Mapa (fase 2 do «Perto de mim», 15/12): Portugal desenhado pelo site, um ponto por loja ----------
    Sem serviços externos: contorno simplificado de Portugal continental + Açores e Madeira num quadro à parte.
    Mostra os torneios que passam nos filtros ativos; tocar num ponto mostra os torneios dessa loja. */
-let mapMode = false, mapSel = null;
+let mapMode = false, mapSel = null, lastSplit = false;
+// Em ecrãs largos o mapa abre ao lado da lista; nos estreitos substitui a lista.
+const sideMap = () => mapMode && matchMedia('(min-width:900px)').matches;
 const PT_OUTLINE = [[-8.87,41.87],[-8.64,42.03],[-8.48,42.08],[-8.26,42.15],[-8.08,42.03],[-8.2,41.9],[-7.9,41.88],[-7.6,41.88],[-7.45,41.93],[-7.2,41.98],[-6.95,41.95],[-6.75,41.98],[-6.55,41.95],[-6.27,41.65],[-6.19,41.58],[-6.5,41.25],[-6.93,41.03],[-6.8,40.85],[-6.83,40.6],[-6.86,40.45],[-6.95,40.25],[-6.87,40.02],[-7.02,39.67],[-7.5,39.65],[-7.38,39.4],[-7.25,39.28],[-7.03,38.98],[-7.1,38.88],[-7.2,38.75],[-7.3,38.45],[-7.3,38.2],[-7.05,38.2],[-6.95,38.13],[-7.25,37.98],[-7.5,37.55],[-7.41,37.17],[-7.93,36.98],[-8.25,37.08],[-8.54,37.12],[-8.67,37.09],[-8.99,37.0],[-8.8,37.4],[-8.88,37.95],[-8.89,38.48],[-9.21,38.41],[-9.24,38.64],[-9.16,38.68],[-9.0,38.66],[-8.93,38.78],[-8.99,38.9],[-9.08,38.8],[-9.09,38.73],[-9.2,38.69],[-9.42,38.69],[-9.5,38.78],[-9.4,39.37],[-9.08,39.6],[-8.9,40.15],[-8.75,40.64],[-8.65,41.0],[-8.68,41.15],[-8.77,41.38],[-8.85,41.7]];
 const MAP = { w: 360, h: 520, lon0: -10.3, lat0: 42.25, sx: 360 / 4.25, sy: 520 / 5.35 };
 const mapXY = ([lat, lon]) => [(lon - MAP.lon0) * MAP.sx, (MAP.lat0 - lat) * MAP.sy];
@@ -1211,7 +1233,7 @@ function mapEventLabel(e, store) {
   if (t && normalize(t) !== normalize(store)) return t;
   return [e.tipo, e.formato].filter((v, i, a) => v && a.indexOf(v) === i).join(' · ');
 }
-function mapHtml(list) {
+function mapHtml(list, aside) {
   const tournaments = list.filter(e => !isInfo(e));
   const byStore = new Map();
   let without = 0;
@@ -1261,6 +1283,7 @@ function mapHtml(list) {
   const side = sel
     ? sel.stores.map(storeBlock).join('')
     : `<p class="pt-hint">${pts.length ? `${plural(pts.length, 'loja', 'lojas')} com torneios. Toca num ponto para ver os torneios.` : 'Nenhum torneio em Portugal com estes filtros.'}</p>`;
+  if (aside) return `<p class="pt-hint">${pts.length ? `${plural(pts.length, 'loja', 'lojas')} com torneios · toca num ponto para ver só essa loja` : 'Nenhum torneio em Portugal com estes filtros.'}</p>${svg}${without ? `<p class="pt-note">${plural(without, 'torneio', 'torneios')} fora do mapa (internacionais ou sem local).</p>` : ''}`;
   return `<div class="pt-wrap">${svg}<div class="pt-side">${side}${without ? `<p class="pt-note">${plural(without, 'torneio', 'torneios')} fora do mapa (internacionais ou sem local).</p>` : ''}</div></div>`;
 }
 /* Pontos maiores (mínimo 8 px no ecrã) e nome da localidade ao lado: à direita, senão à esquerda, por baixo ou por cima;
@@ -1302,9 +1325,10 @@ function placeMapLabels() {
   }
 }
 let mapResizeTimer;
-addEventListener('resize', () => { if (!mapMode) return; clearTimeout(mapResizeTimer); mapResizeTimer = setTimeout(placeMapLabels, 150); });
+addEventListener('resize', () => { if (!mapMode) return; clearTimeout(mapResizeTimer); mapResizeTimer = setTimeout(() => { if (sideMap() !== lastSplit) { mapSel = null; renderEvents(); } else placeMapLabels(); }, 150); });
 
 eventsEl.addEventListener('click', ev => {
+  if (ev.target.closest('.map-filter-clear')) { mapSel = null; renderEvents(); return; }
   const dot = ev.target.closest('.pt-dot');
   if (dot) { mapSel = mapSel === dot.dataset.store ? null : dot.dataset.store; renderEvents(); if (mapSel) showMapSide(); }
 });
@@ -1321,8 +1345,6 @@ eventsEl.addEventListener('keydown', ev => {
 });
 document.getElementById('map-toggle')?.addEventListener('click', ev => {
   mapMode = !mapMode; mapSel = null;
-  ev.currentTarget.setAttribute('aria-pressed', String(mapMode));
-  ev.currentTarget.querySelector('.mt-label').textContent = mapMode ? 'Lista' : 'Mapa';
   renderEvents();
 });
 

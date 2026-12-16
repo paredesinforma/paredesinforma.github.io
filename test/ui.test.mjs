@@ -1697,3 +1697,27 @@ test('17. vista RCQ: «Subscrever RCQ» abre só o calendário dos RCQ, com aces
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('22g. mapa no computador: abre ao lado da lista (a lista não desaparece), tocar num ponto filtra a lista e «Ver todas» volta', { skip }, async () => {
+  const page = await open({ width: 1280, height: 900 });
+  await page.eval(`(() => { STORE_INFO.clear(); loadStoreInfo([{ nome: 'Loja A', localidade: 'Porto', coords: [41.15, -8.61] }, { nome: 'Loja B', localidade: 'Faro', coords: [37.02, -7.93] }], {});
+    events = [['a1','Loja A','Porto','2027-01-10'],['a2','Loja A','Porto','2027-02-10'],['b1','Loja B','Faro','2027-03-10']].map(([id, loja, localidade, d]) => ({ id, title: 'RCQ Standard - ' + loja, loja, localidade, scope: 'portugal', typeKey: 'rcq', tipo: 'RCQ', formato: 'Standard', dateStart: d, dateEnd: d, allDay: true }));
+    renderEvents(); })()`);
+  assert.equal(await page.eval(`document.querySelector('.map-split')`), null, 'sem mapa por defeito');
+  await page.eval(`document.getElementById('map-toggle').click()`);
+  const a = await page.eval(`({ split: !!document.querySelector('.map-split .map-list'), dots: document.querySelectorAll('.map-aside .pt-dot').length, rows: document.querySelectorAll('.map-list .event-row').length, label: document.getElementById('map-toggle').textContent.trim(), pressed: document.getElementById('map-toggle').getAttribute('aria-pressed'), chips: !document.getElementById('month-chips').hidden })`);
+  assert.deepEqual(a, { split: true, dots: 2, rows: 3, label: 'Mapa', pressed: 'true', chips: true });
+  const side = await page.eval(`(() => { const m = document.querySelector('.map-aside').getBoundingClientRect(), l = document.querySelector('.map-list').getBoundingClientRect(); return m.left >= l.right && getComputedStyle(document.querySelector('.map-aside')).position === 'sticky'; })()`);
+  assert.equal(side, true, 'mapa à direita da lista e fixo');
+  await page.eval(`document.querySelector('.pt-dot[data-store^="Loja A"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+  assert.equal(await page.eval(`document.querySelectorAll('.map-list .event-row').length`), 2);
+  assert.match(await page.eval(`document.querySelector('.map-filter').textContent`), /Só Loja A · 2 torneios/);
+  await page.eval(`document.querySelector('.map-filter-clear').click()`);
+  assert.equal(await page.eval(`document.querySelectorAll('.map-list .event-row').length`), 3);
+  assert.equal(await page.eval(`document.querySelector('.map-filter')`), null);
+  await page.eval(`document.getElementById('map-toggle').click()`);
+  assert.equal(await page.eval(`document.querySelector('.map-split')`), null, 'fecha o mapa');
+  assert.equal(await page.eval(`document.querySelectorAll('.event-row').length`), 3);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

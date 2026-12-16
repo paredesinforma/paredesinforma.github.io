@@ -592,6 +592,13 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .pt-ev b{flex:none;min-width:92px;font-size:13px}.pt-ev span{color:var(--secondary)}
 .pt-ev:hover{border-color:var(--text)}
 @media(max-width:760px){.pt-wrap{grid-template-columns:1fr}.pt-map{max-height:62vh}}
+/* Mapa ao lado da lista (ecrãs largos): o mapa fica fixo à direita enquanto se percorre a lista. */
+.map-split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.map-list{min-width:0}
+.map-aside{position:sticky;top:90px;margin-top:16px}
+.map-aside .pt-map{max-height:calc(100vh - 190px)}
+.map-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 4px;padding:8px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--card);font-size:14px}
+.map-filter-clear{flex:none;font:inherit;font-weight:700;font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--text);cursor:pointer}
 .pt-dot.many circle{fill:var(--text);fill-opacity:.82}
 .pt-dot .pt-label{fill:var(--text);font-weight:600;paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;pointer-events:none}
 .pt-store+.pt-store{margin-top:16px}

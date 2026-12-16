@@ -153,8 +153,11 @@ test('5. navegação: #winners responde a mudanças de endereço e ao botão Vol
   // Carregar directamente com #winners.
   const p2 = await open({ width: 390, hash: '#winners' });
   assert.equal(await p2.eval(`document.querySelector('.view.active').id`), 'winners');
-  assert.deepEqual([...page.errors, ...p2.errors], []);
-  await page.close(); await p2.close();
+  // #vencedores também abre Vencedores.
+  const p3 = await open({ width: 390, hash: '#vencedores' });
+  assert.equal(await p3.eval(`document.querySelector('.view.active').id`), 'winners');
+  assert.deepEqual([...page.errors, ...p2.errors, ...p3.errors], []);
+  await page.close(); await p2.close(); await p3.close();
 });
 
 test('6. contador: nunca «0 torneios» quando há datas informativas visíveis', { skip }, async () => {
@@ -1370,6 +1373,20 @@ test('22d2. vencedores: round a decorrer compara com a anterior «até à mesma 
   assert.match(run.a, /▼ 16,7% \(−1\).*até à mesma altura/, run.a);
   assert.match(run.b, /▼ 68,8% \(−11\)/, run.b);
   assert.ok(!/mesma altura/.test(run.b), 'terminada: round inteira');
+  await page.close();
+});
+
+test('22d3. vencedores: «Outros» com um só deck fica no singular', { skip }, async () => {
+  const page = await open({ width: 390 });
+  const r = await page.eval(`(() => {
+    const w = (i, deck) => ({ date: '2026-09-0' + i, store: 'Loja ' + i, city: 'Porto', name: 'J' + i, deck, players: 10, format: 'Standard', round: 'R2', season: '2026/27' });
+    winRounds = [{ round: 'R2', season: '2026/27', format: 'Standard' }];
+    winners = [w(1, 'Izzet'), w(2, 'Izzet'), w(3, 'Boros')];
+    winSeason = '2026/27'; winRound = 'R2'; renderWinners();
+    return { tag: document.querySelector('.meta-list small')?.textContent, sum: document.querySelector('.meta-others summary')?.textContent };
+  })()`);
+  assert.equal(r.tag, '1 deck');
+  assert.equal(r.sum, 'Ver o deck em «Outros»');
   await page.close();
 });
 

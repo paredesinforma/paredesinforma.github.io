@@ -1075,7 +1075,7 @@ dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close();
 /* ---------- Vistas (Agenda / Vencedores), ligadas ao endereço ---------- */
 // #winners → Vencedores; qualquer outro endereço (#agenda, #m-2026-11, vazio) → Agenda.
 // Mudar de vista cria uma entrada no histórico, por isso o botão Voltar funciona.
-const viewFromHash = () => (location.hash === '#winners' ? 'winners' : location.hash.startsWith('#loja-') ? 'store'
+const viewFromHash = () => ((location.hash === '#winners' || location.hash === '#vencedores') ? 'winners' : location.hash.startsWith('#loja-') ? 'store'
   : location.hash.startsWith('#jogador-') ? 'player' : location.hash === '#qualificar' ? 'qualificar' : 'agenda');
 let dataReady = false;
 let currentView = null;
@@ -1636,8 +1636,8 @@ function statsHtml(list, { search = false } = {}) {
     const segs = [...meta.top.map(([k, n], i) => [k, n, `var(--m${i + 1})`]), ...(meta.othersN ? [['Outros', meta.othersN, 'var(--m0)']] : [])];
     return `<section class="stat-box meta-box"><h3>Decks vencedores${f ? ` <small>${esc(f)} · ${meta.total} RCQs</small>` : ''}</h3>
       <div class="meta-wrap"><div class="meta-donut" role="img" aria-label="${esc(segs.map(([k, n]) => `${k} ${pct(n)}`).join(', '))}" style="background:${donutBg(segs, meta.total)}"><span><b>${meta.total}</b>RCQs</span></div>
-      <ol class="meta-list">${segs.map(([k, n, c]) => `<li><span class="meta-dot" style="background:${c}"></span><span class="stat-name">${esc(k)}${k === 'Outros' ? ` <small>${meta.others.length} decks</small>` : ''}</span><span class="stat-num">${n}</span><span class="meta-pct">${pct(n)}</span></li>`).join('')}</ol></div>
-      ${meta.others.length ? `<details class="meta-others"><summary>Ver os ${meta.others.length} decks em «Outros»</summary><ul>${meta.others.map(([k, n]) => `<li>${esc(k)}${n > 1 ? ` <small>×${n}</small>` : ''}</li>`).join('')}</ul></details>` : ''}
+      <ol class="meta-list">${segs.map(([k, n, c]) => `<li><span class="meta-dot" style="background:${c}"></span><span class="stat-name">${esc(k)}${k === 'Outros' ? ` <small>${plural(meta.others.length, 'deck', 'decks')}</small>` : ''}</span><span class="stat-num">${n}</span><span class="meta-pct">${pct(n)}</span></li>`).join('')}</ol></div>
+      ${meta.others.length ? `<details class="meta-others"><summary>${meta.others.length === 1 ? 'Ver o deck em «Outros»' : `Ver os ${meta.others.length} decks em «Outros»`}</summary><ul>${meta.others.map(([k, n]) => `<li>${esc(k)}${n > 1 ? ` <small>×${n}</small>` : ''}</li>`).join('')}</ul></details>` : ''}
       ${meta.noDeck ? `<p class="stat-foot">${meta.noDeck} ${meta.noDeck === 1 ? 'RCQ' : 'RCQs'} sem deck indicado na lista.</p>` : ''}</section>`;
   }).join('');
 

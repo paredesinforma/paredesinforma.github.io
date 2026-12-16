@@ -555,7 +555,9 @@ function rcqStripsHtml(upcoming) {
     return `<div class="rcq-strip" role="note"><b class="rs-name">${esc(m.label.replace(/\s*\d{4}\/\d{2}/, ''))}</b><span class="rs-dates">${esc(rangeLabel({ dateStart: m.start, dateEnd: m.end }, true))} · ${left}</span>${q ? `<span class="rs-qual">Qualifica para <b>${esc(q)}</b></span>` : ''}</div>`;
   });
   rcqBare = rounds.size === 1 && !!strips[0];
-  return strips.join('');
+  if (!strips.some(Boolean)) return '';
+  // Atalho para subscrever só os RCQ (o botão geral fica no fim da lista).
+  return strips.join('') + '<div class="rcq-sub"><span>Todos os RCQ no teu calendário, atualizados sozinhos.</span><button type="button" id="rcq-subscribe">Subscrever RCQ</button></div>';
 }
 
 // O botão diz o que vai acontecer: redes sociais levam ao anúncio; plataformas de inscrição levam à inscrição; o resto fica genérico.
@@ -1419,11 +1421,11 @@ const FEEDS = [
   { file: 'calendar-rcq.ics', title: 'Só RCQs', desc: 'Regional Championship Qualifiers em Portugal.', filter: e => e.typeKey === 'rcq' },
   { file: 'calendar-internacional.ics', title: 'Só internacionais', desc: 'Spotlights, Regional Championships, Pro Tours e Worlds.', filter: e => e.scope === 'internacional' },
 ];
-function openSubscribe() {
-  originFocus = document.activeElement;
+function openSubscribe(only) {
+  if (!dialog.open) originFocus = document.activeElement;
   const base = new URL('.', location.href);
   const upcoming = events.filter(e => !isPastEvent(e));
-  const items = FEEDS.map(f => {
+  const items = FEEDS.filter(f => !only || f.file === only).map(f => {
     const https = new URL(f.file, base).href, webcal = https.replace(/^https?:/, 'webcal:');
     const google = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal);
     // Conta como o contador da agenda: torneios à parte das datas informativas (anúncios, prereleases, marcos).
@@ -1432,18 +1434,21 @@ function openSubscribe() {
     return `<div class="feed"><div class="feed-head"><h3>${f.title}</h3><span class="feed-count">${countLabel}</span></div><p>${f.desc}</p>
       <div class="feed-actions"><a href="${esc(webcal)}">Apple / Outlook</a><a href="${esc(google)}" target="_blank" rel="noopener">Google Calendar</a><button type="button" class="share-btn feed-copy" data-url="${esc(https)}">Copiar link</button></div></div>`;
   }).join('');
-  document.getElementById('dialog-body').innerHTML = `<div class="dialog-top"><div><div class="dialog-meta">Calendário</div><h2 id="modal-title">Subscrever no teu calendário</h2><div class="dialog-location">Os torneios aparecem no calendário do telemóvel ou do computador e atualizam-se sozinhos quando a agenda muda (o calendário verifica de poucas em poucas horas).</div></div><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="feeds">${items}</div>`;
+  document.getElementById('dialog-body').innerHTML = `<div class="dialog-top"><div><div class="dialog-meta">Calendário</div><h2 id="modal-title">Subscrever no teu calendário</h2><div class="dialog-location">Os torneios aparecem no calendário do telemóvel ou do computador e atualizam-se sozinhos quando a agenda muda (o calendário verifica de poucas em poucas horas).</div></div><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="feeds">${items}</div>${only ? '<button type="button" class="feeds-more" id="feeds-more">Ver outros calendários</button>' : ''}`;
   document.getElementById('dialog-actions').innerHTML = '';
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   document.getElementById('close-dialog').addEventListener('click', () => dialog.close());
   document.querySelectorAll('.feed-copy').forEach(b => b.addEventListener('click', async ev => {
     const btn = ev.currentTarget;
     try { await navigator.clipboard.writeText(btn.dataset.url); btn.textContent = 'Link copiado ✓'; } catch { window.prompt('Copia este link:', btn.dataset.url); }
     setTimeout(() => { btn.textContent = 'Copiar link'; }, 2000);
   }));
+  const more = document.getElementById('feeds-more');
+  if (more) more.addEventListener('click', () => openSubscribe());
   document.getElementById('close-dialog').focus();
 }
-document.getElementById('subscribe').addEventListener('click', openSubscribe);
+document.getElementById('subscribe').addEventListener('click', () => openSubscribe());
+eventsEl.addEventListener('click', ev => { if (ev.target.closest('#rcq-subscribe')) openSubscribe('calendar-rcq.ics'); });
 /* Meses no telemóvel: uma linha leve de chips por baixo dos botões; o mês visível fica a preto (o «Ir para mês…» do computador continua igual). */
 const monthChips = document.getElementById('month-chips');
 function renderMonthChips(list) {

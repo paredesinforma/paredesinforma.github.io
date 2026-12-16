@@ -1679,3 +1679,21 @@ test('16. aviso «Põe a agenda no ecrã»: só em telemóvel, a partir da 2.ª 
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('17. vista RCQ: «Subscrever RCQ» abre só o calendário dos RCQ, com acesso aos outros', { skip }, async () => {
+  const page = await open({ width: 390, height: 800 });
+  await page.waitFor(`document.querySelector('.day-card')`);
+  assert.equal(await page.eval(`document.getElementById('rcq-subscribe')`), null, 'fora da vista RCQ não aparece');
+  await pick(page, 'circuit', 'Round 3 · 2026/27');
+  assert.equal(await page.eval(`document.querySelectorAll('#rcq-subscribe').length`), 1);
+  await page.eval(`document.getElementById('rcq-subscribe').click()`);
+  await page.waitFor(`document.getElementById('detail-dialog').open`);
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll('.feed h3')].map(h => h.textContent)`), ['Só RCQs']);
+  assert.match(await page.eval(`document.querySelector('.feed-actions a').href`), /^webcal:.*calendar-rcq\.ics$/);
+  await page.eval(`document.getElementById('feeds-more').click()`);
+  assert.equal(await page.eval(`document.querySelectorAll('.feed').length`), 3);
+  assert.equal(await page.eval(`document.getElementById('feeds-more')`), null);
+  assert.equal(await page.eval(`document.getElementById('detail-dialog').open`), true);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

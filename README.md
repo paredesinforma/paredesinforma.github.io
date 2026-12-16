@@ -19,7 +19,7 @@ Site estático (HTML + CSS + JS, sem servidor nem base de dados)
 - **Custo:** 0 € (GitHub Pages + GitHub Actions num repositório público).
 - **O calendário nunca é alterado.** O site só lê o ICS.
 - **Sem dependências npm.** Só Node 22.
-- **Protecção:** se o calendário devolver 0 eventos, ou menos de metade dos da última publicação, a publicação é cancelada e o site mantém a versão anterior.
+- **Proteção:** se o calendário devolver 0 eventos, ou menos de metade dos da última publicação, a publicação é cancelada e o site mantém a versão anterior.
 
 ## Segurança e privacidade
 
@@ -30,7 +30,7 @@ Site estático (HTML + CSS + JS, sem servidor nem base de dados)
 - **Dados reais fora do repositório:** o `events.json` é gerado no GitHub Actions (não é guardado no git) e os testes usam uma fixture inventada (`test/fixtures/exemplo.ics`). Uma cópia real pode ficar em `test/fixtures/private/`, que é ignorada pelo git.
 - **Logs públicos:** num repositório público, os logs e o resumo do Actions são públicos. O relatório de revisão só contém títulos, datas e nomes de campos.
 - **Permissões mínimas:** o workflow só tem leitura do repositório; apenas o passo de deploy pode escrever no Pages.
-- **Se o endereço secreto for exposto por engano:** no Google Calendar, *Integrar calendário → Repor* o endereço secreto, e actualiza o segredo no GitHub.
+- **Se o endereço secreto for exposto por engano:** no Google Calendar, *Integrar calendário → Repor* o endereço secreto, e atualiza o segredo no GitHub.
 
 ## Estrutura
 
@@ -60,7 +60,7 @@ Enquanto o segredo não existir, o workflow corre os testes e termina sem public
 
 ## Manutenção do dia-a-dia
 
-- **Adicionar/alterar torneios:** só no Google Calendar, com o template. O site actualiza em ≤ 30 min (ou corre o workflow à mão).
+- **Adicionar/alterar torneios:** só no Google Calendar, com o template. O site atualiza em ≤ 30 min (ou corre o workflow à mão).
 - **Rever dados:** cada execução mostra o relatório de revisão no resumo do workflow: localidades em falta, eventos com REVER, links reparados, rounds atribuídas pela data, duplicados…
 - **Esconder um evento do site sem o apagar:** marcá-lo como *Privado* no Google Calendar, ou escrever `SITE: Não` na descrição.
 - **Nova localidade sem distrito:** acrescentar uma linha em `scripts/lib/places.mjs`.
@@ -77,4 +77,4 @@ node scripts/build-data.mjs --input test/fixtures/exemplo.ics        # dados inv
 python3 -m http.server 8000 -d site                                  # abrir http://localhost:8000
 ```
 
-Nota: o GitHub desactiva workflows agendados em repositórios sem commits durante 60 dias (avisa por email antes). Basta reactivar em **Actions**; uma solução automática está na lista de tarefas.
+Nota: o GitHub desativa workflows agendados em repositórios sem commits durante 60 dias (avisa por email antes). Basta reativar em **Actions**; uma solução automática está na lista de tarefas.

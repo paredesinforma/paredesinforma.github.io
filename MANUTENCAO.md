@@ -21,7 +21,7 @@ Tudo o que aparece no site vem de três sítios: o **Google Calendar «Torneios 
 
 ## 2. Vencedores dos RCQs
 
-Escreve os vencedores nas listas oficiais «RCQs 26/27 R2/R3 STANDARD» (Google Docs), na secção «Vencedores», como já fazes. O site lê-as em cada publicação e mostra-os na página Vencedores e na página da loja. O relatório da publicação diz se as listas e o calendário batem certo.
+Escreve os vencedores nas listas oficiais «RCQs 26/27 R2/R3 STANDARD» (Google Docs), na seção «Vencedores», como já fazes. O site lê-as em cada publicação e mostra-os na página Vencedores e na página da loja. O relatório da publicação diz se as listas e o calendário batem certo.
 
 **Época nova:** acrescentar o documento da lista em `config/site.json` → `rcqLists`, e a janela da round (datas, formato, RC para que apura) em `milestones`.
 
@@ -29,7 +29,7 @@ Escreve os vencedores nas listas oficiais «RCQs 26/27 R2/R3 STANDARD» (Google 
 
 1. GitHub → repositório `paredesinforma/paredesinforma.github.io` → **Actions**.
 2. **«Sincronizar calendário e publicar»** → **Run workflow** → **Run workflow**.
-3. Em ~2 minutos fica a verde e o site está actualizado (o rodapé mostra «Última actualização»).
+3. Em ~2 minutos fica a verde e o site está atualizado (o rodapé mostra «Última atualização»).
 
 O site também publica sozinho sempre que há alterações ao código. Não há publicação automática por horário (decisão de 24/11/2026).
 
@@ -56,7 +56,7 @@ A morada e o Instagram aparecem no detalhe do torneio, no «Mapa», no ficheiro 
 ## 5. Se alguma coisa falhar
 
 - **Execução a vermelho:** o site anterior **fica no ar**, nada se perde. Abre a execução para ver o passo que falhou:
-  - «Ler o Google Calendar (só leitura)» → o endereço secreto mudou ou o Google falhou (tentar outra vez mais tarde); ou o calendário veio com muito menos eventos do que o costume (protecção contra esvaziamento — ex.: calendário errado). Se a descida for de propósito: **Run workflow** com a opção «Publicar mesmo que o nº de eventos caia mais de 50%».
+  - «Ler o Google Calendar (só leitura)» → o endereço secreto mudou ou o Google falhou (tentar outra vez mais tarde); ou o calendário veio com muito menos eventos do que o costume (proteção contra esvaziamento — ex.: calendário errado). Se a descida for de propósito: **Run workflow** com a opção «Publicar mesmo que o nº de eventos caia mais de 50%».
   - «Testes (importador e segurança)» → uma alteração ao código partiu alguma coisa; pedir ao Claude para ver.
   - «Verificar que só vão dados públicos» → apareceu algo privado nos ficheiros do site; não publica até ser corrigido.
 - **Um torneio não aparece:** confirma que não está Privado nem com `SITE: Não`, que tem `TIPO`, e que publicaste depois de o criar. O relatório da execução lista avisos por evento.

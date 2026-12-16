@@ -20,7 +20,7 @@ test('ICS: hora de Lisboa no Verão e no Inverno, linhas dobradas e escapes', ()
   assert.equal(winter.timeStart, '10:00'); // UTC+0
 });
 
-test('ICS: data de criação do evento (dia e momento exacto, para o «Novo»)', () => {
+test('ICS: data de criação do evento (dia e momento exato, para o «Novo»)', () => {
   const { events } = parseIcs(ics('UID:n1\r\nDTSTART;TZID=Europe/Lisbon:20261219T093000\r\nCREATED:20261201T105208Z\r\nSUMMARY:RCQ Standard - ZukaCards'));
   const e = normalizeEvent(events[0]);
   assert.equal(e.criado, '2026-12-01');
@@ -189,7 +189,7 @@ test('dados reais (opcional, só local): todos os eventos lidos e todos os tipos
 import { parseWinnersText, fetchWinners, splitStore, docExportUrl } from '../scripts/lib/winners.mjs';
 import { updateWinners } from '../scripts/build-data.mjs';
 
-test('vencedores: lê a secção «Vencedores» da lista da Round 2 e ignora os anúncios', async () => {
+test('vencedores: lê a seção «Vencedores» da lista da Round 2 e ignora os anúncios', async () => {
   const { readFile } = await import('node:fs/promises');
   const text = await readFile(new URL('./fixtures/rcq-r2.txt', import.meta.url), 'utf8');
   const r = parseWinnersText(text, { round: 'R2' });
@@ -241,7 +241,7 @@ test('vencedores: anos da época, lojas sem parênteses e quebras de linha do Go
   assert.deepEqual(splitStore('Mulligan Portimão'), { store: 'Mulligan Portimão', city: 'Portimão' });
   assert.deepEqual(splitStore('Loja Sem Cidade'), { store: 'Loja Sem Cidade', city: null });
   for (const c of ['V. N. de Famalicão', 'V. N de Famalicão', 'Vila Nova Famalicão', 'Famalicão', 'V.N. de Famalicão']) assert.equal(splitStore(`Magus (${c})`).city, 'Vila Nova de Famalicão', c);
-  assert.deepEqual(parseWinnersText('Sem secção de vencedores'), []);
+  assert.deepEqual(parseWinnersText('Sem seção de vencedores'), []);
   assert.equal(docExportUrl('abc'), 'https://docs.google.com/document/d/abc/export?format=txt');
 });
 
@@ -261,11 +261,11 @@ test('vencedores: erros de rede ou documento privado mantêm o ficheiro anterior
   // Erro de rede → mantém.
   msg = await updateWinners(cfg, 'agora', { out, fetchImpl: async () => { throw new Error('offline'); } });
   assert.match(msg, /mantidos os 10 anteriores.*erro de rede/);
-  // Lista quase vazia (ex.: secção apagada por engano) → mantém.
+  // Lista quase vazia (ex.: seção apagada por engano) → mantém.
   msg = await updateWinners(cfg, 'agora', { out, fetchImpl: ok('Season 26/27\nVencedores\n1 SETEMBRO (Sábado)\nLoja (Porto) - Standard (8 jogadores)\nAlguém (Deck)\n') });
   assert.match(msg, /mantidos os anteriores/);
   assert.equal(JSON.parse(await readFile(out, 'utf8')).results.length, 10);
-  // Lista boa → actualiza.
+  // Lista boa → atualiza.
   const { readFile: rf } = await import('node:fs/promises');
   const real = await rf(new URL('./fixtures/rcq-r2.txt', import.meta.url), 'utf8');
   msg = await updateWinners(cfg, '2026-11-24T00:00:00Z', { out, fetchImpl: ok(real) });
@@ -295,7 +295,7 @@ test('listas RCQ: lê os torneios anunciados (preço, check-in, juiz, vagas, lin
   const { readFile } = await import('node:fs/promises');
   const r2 = parseAnnouncements(await readFile(new URL('./fixtures/rcq-r2.txt', import.meta.url), 'utf8'), { round: 'R2' });
   const r3 = parseAnnouncements(await readFile(new URL('./fixtures/rcq-r3.txt', import.meta.url), 'utf8'), { round: 'R3' });
-  assert.equal(r2.length, 12); // 6 de 28–29 Nov + 6 anunciados na secção dos vencedores (1, 14 e 22 Nov)
+  assert.equal(r2.length, 12); // 6 de 28–29 Nov + 6 anunciados na seção dos vencedores (1, 14 e 22 Nov)
   assert.equal(r3.length, 4);
   const lotus = r2.find(a => a.store === 'Lotus Valley');
   assert.deepEqual([lotus.date, lotus.city, lotus.format, lotus.price, lotus.vagas, lotus.checkin, lotus.judge], ['2026-11-28', 'Arruda dos Vinhos', 'Standard', 30, 32, '10:00–10:30', 'Daniel Candeias L2']);
@@ -410,7 +410,7 @@ import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('partilha: título, descrição (data · local · preço · check-in), imagem e redirecção para o detalhe', () => {
+test('partilha: título, descrição (data · local · preço · check-in), imagem e redireção para o detalhe', () => {
   const e = { id: '846a5f77cbf3', title: 'RCQ Standard - ZukaCards', scope: 'portugal', dateStart: '2026-12-19', dateEnd: '2026-12-19', timeStart: '09:30', localidade: 'Guimarães', formato: 'Standard', preco: 23, checkin: '09:30–10:00' };
   assert.equal(shareDescription(e), 'Sábado, 19 Dez 2026 · Guimarães · 23 € · Check-in 09:30–10:00');
   const html = sharePage(e, { siteUrl: 'https://paredesinforma.github.io/', imageUrl: 'https://paredesinforma.github.io/assets/og-image.png' });

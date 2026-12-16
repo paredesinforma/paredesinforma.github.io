@@ -56,7 +56,7 @@ export function redact(text, secret = SECRET) {
 /** ID público estável que não revela o ID interno do Google Calendar. */
 export const publicId = rawId => createHash('sha256').update(`torneios-mtg:${rawId}`).digest('hex').slice(0, 12);
 
-/** Evento normalizado → objecto público (só os campos permitidos). */
+/** Evento normalizado → objeto público (só os campos permitidos). */
 export function toPublic(e) {
   const out = {};
   const src = { ...e, id: publicId(e.id), emRevisao: !!e.rever };
@@ -150,7 +150,7 @@ async function loadRaw() {
   return parseIcs(text).events;
 }
 
-/** Nº de eventos da última publicação (lido do site publicado), para a protecção anti-esvaziamento. */
+/** Nº de eventos da última publicação (lido do site publicado), para a proteção anti-esvaziamento. */
 async function previousCount() {
   const url = process.env.PREVIOUS_EVENTS_URL;
   if (!url) return null;
@@ -211,7 +211,7 @@ function reviewMarkdown(events, excluded, generatedAt) {
 
 const WINNERS_OUT = resolve(ROOT, 'site/data/winners.json');
 
-/** Actualiza site/data/winners.json a partir das listas; mantém o ficheiro anterior se algo correr mal. */
+/** Atualiza site/data/winners.json a partir das listas; mantém o ficheiro anterior se algo correr mal. */
 export async function updateWinners(cfg, generatedAt, { fetchImpl = fetch, out = WINNERS_OUT, lists = null } = {}) {
   let previous = [];
   try { previous = JSON.parse(await readFile(out, 'utf8')).results || []; } catch { /* sem ficheiro anterior */ }
@@ -258,7 +258,7 @@ async function main() {
   const events = built.events.map(e => (e.loja && e.scope === 'portugal' ? { ...e, loja: nameOf(e.loja, e.localidade) } : e));
   if (!events.length) throw new Error('O calendário não devolveu eventos públicos; publicação cancelada.');
 
-  // Protecção contra um segredo errado ou um calendário esvaziado por engano.
+  // Proteção contra um segredo errado ou um calendário esvaziado por engano.
   const prev = await previousCount();
   if (prev != null && prev >= 20 && events.length < prev * 0.5 && !force) {
     throw new Error(`Eventos caíram de ${prev} para ${events.length}. Corre o workflow com «force» se for intencional.`);

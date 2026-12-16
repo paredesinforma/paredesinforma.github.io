@@ -285,7 +285,7 @@ function buildFilters() {
   const pool = events.filter(e => !isInfo(e) && (showPast || !isPastEvent(e)));
   // Formatos: lista fixa dos habituais (mesmo sem torneios marcados) + formatos novos que apareçam no calendário.
   const formats = [...new Set([...FORMAT_ORDER.map(k => FORMAT_NAME[k]), 'Limited', ...pool.map(filterFormat).filter(Boolean)])].sort(byFormatOrder);
-  // «Limited» junta Sealed, Draft, etc. (os cartões mostram o nome exacto); a dica diz o que inclui.
+  // «Limited» junta Sealed, Draft, etc. (os cartões mostram o nome exato); a dica diz o que inclui.
   trees.format = formats.map(f => leaf(f, f, f === 'Limited' ? { hint: 'Sealed, Draft' } : {}));
   const pt = [...new Set(pool.filter(e => e.scope === 'portugal').map(e => e.distrito || ''))].sort((a, b) => (!a) - (!b) || a.localeCompare(b, 'pt'));
   const intl = [...new Set(pool.filter(e => e.scope !== 'portugal').map(countryOf))].sort((a, b) => (!a) - (!b) || a.localeCompare(b, 'pt'));
@@ -346,7 +346,7 @@ function renderPanel(key) {
   updateFiltersBadge();
 }
 
-// Telemóvel: Formato/Onde/Tipo ficam atrás do botão «Filtros»; o número diz quantos estão activos.
+// Telemóvel: Formato/Onde/Tipo ficam atrás do botão «Filtros»; o número diz quantos estão ativos.
 function updateFiltersBadge() {
   const badge = document.getElementById('filters-badge');
   if (!badge) return;
@@ -622,7 +622,7 @@ function countText(list) {
 }
 
 /** Cartões por dia, agrupados por mês. withMilestones: marcos das rounds (só na agenda principal).
- *  past: secção de eventos passados (do mais recente para o mais antigo, sem marcos nem «A decorrer»). */
+ *  past: seção de eventos passados (do mais recente para o mais antigo, sem marcos nem «A decorrer»). */
 function monthsHtml(filtered, withMilestones, { past = false, idPrefix = withMilestones ? 'm' : '', inStore = false } = {}) {
   // Mês → dias (cada evento aparece uma só vez, no dia em que começa) com torneios, datas informativas e marcos.
   const months = new Map();
@@ -683,7 +683,7 @@ function agoText(date, now = new Date()) {
   const d = Math.round(h / 24);
   return d === 1 ? 'ontem' : `há ${d} dias`;
 }
-/** Filtros activos (um grupo completo conta como um só) + pesquisa, para o estado vazio. */
+/** Filtros ativos (um grupo completo conta como um só) + pesquisa, para o estado vazio. */
 let emptyChips = [];
 function activeChips() {
   const chips = [];
@@ -701,14 +701,14 @@ function renderEvents() {
   const q = normalize($('#search').value.trim());
   const filtered = events.filter(e => matches(e, q) && (!soNovos || isNew(e)));
   renderNewBanner();
-  // «actualizado há X» ao lado do contador: é o que diz que a agenda está em dia.
+  // «atualizado há X» ao lado do contador: é o que diz que a agenda está em dia.
   $('#count').textContent = countText(filtered);
   const nTorneios = filtered.filter(e => !isInfo(e)).length;
   $('#sheet-ok').textContent = nTorneios ? `Ver ${plural(nTorneios, 'torneio', 'torneios')}` : 'Fechar';
   const ago = document.getElementById('updated-ago');
-  if (generatedAt) { ago.textContent = `· actualizado ${agoText(generatedAt)}`; ago.title = `Última actualização: ${generatedStamp}`; }
+  if (generatedAt) { ago.textContent = `· atualizado ${agoText(generatedAt)}`; ago.title = `Última atualização: ${generatedStamp}`; }
   renderQuick();
-  // «Limpar filtros» só aparece quando há algum filtro ou pesquisa activa.
+  // «Limpar filtros» só aparece quando há algum filtro ou pesquisa ativa.
   $('#reset').hidden = !hasFilters() && !$('#search').value.trim() && !near && !soNovos;
   renderNear();
   for (const key of Object.keys(sel)) renderPanel(key);
@@ -716,7 +716,7 @@ function renderEvents() {
   if (!filtered.length && mapMode) { eventsEl.innerHTML = mapHtml([]); return; }
   if (!filtered.length) {
     $('#month-jump').innerHTML = '<option value="">Ir para mês…</option>';
-    // Estado vazio: mostra os filtros activos como botões que se tiram um a um, e esconde «Partilhar filtros».
+    // Estado vazio: mostra os filtros ativos como botões que se tiram um a um, e esconde «Partilhar filtros».
     const chips = activeChips();
     eventsEl.innerHTML = `<div class="empty"><p>Nenhum torneio encontrado com estes filtros.</p>`
       + (chips.length ? `<p class="empty-hint">Tira um filtro:</p><div class="empty-chips">${chips.map((c, i) => `<button type="button" class="chip" data-chip="${i}" aria-label="Tirar o filtro ${esc(c.label)}">${esc(c.label)} <span aria-hidden="true">×</span></button>`).join('')}</div>` : '')
@@ -725,7 +725,7 @@ function renderEvents() {
     document.getElementById('share-filters').hidden = true;
     return;
   }
-  // Passados (com «Ver eventos passados»): numa secção própria por baixo, do mais recente para o mais antigo,
+  // Passados (com «Ver eventos passados»): numa seção própria por baixo, do mais recente para o mais antigo,
   // para a agenda continuar a abrir em hoje.
   const upcoming = filtered.filter(e => !isPastEvent(e)), done = showPast ? filtered.filter(isPastEvent) : [];
   const strips = rcqStripsHtml(upcoming);
@@ -777,7 +777,7 @@ const looksLikeAddress = v => /\d/.test(v || '') && /,/.test(v || '');
 const cleanAddress = v => v.replace(/,\s*Portugal\s*$/i, '').replace(/^(?!\s*(?:rua|r\.|av\.?|avenida|largo|pra[cç]a|estrada|travessa|tv\.|urb\.?|urbaniza[cç][aã]o|alameda|cal[cç]ada|lugar|bairro)\b)[^,\d]+,\s*(?=.*\d)/i, '');
 const addressOf = e => (e.scope !== 'portugal' ? null : looksLikeAddress(e.local) ? cleanAddress(e.local) : storeInfo(e)?.morada || null);
 const socialUrl = (v, base) => (!v ? null : /^https?:\/\//i.test(v) ? safeUrl(v) : base + encodeURIComponent(v.replace(/^@/, '').replace(/^\/+|\/+$/g, '')));
-/* Ícones das acções do detalhe (SVG inline, sem pedidos externos). */
+/* Ícones das ações do detalhe (SVG inline, sem pedidos externos). */
 const svg = d => `<svg class="act-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   map: svg('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
@@ -848,7 +848,7 @@ function renderPlayer(slug) {
 /* ---------- Como qualificar (#qualificar) ---------- */
 function renderQualify() {
   const el = document.getElementById('qualificar');
-  // Rounds da época actual e da seguinte (marcos em config/site.json), com o formato tirado do rótulo («… · Standard»).
+  // Rounds da época atual e da seguinte (marcos em config/site.json), com o formato tirado do rótulo («… · Standard»).
   const rounds = milestones.filter(m => m.circuit === 'RCQ' && m.ronda).sort((a, b) => a.start.localeCompare(b.start));
   const current = rounds.find(m => m.start <= today && m.end >= today) || rounds.find(m => m.start > today);
   const seasons = [...new Set(rounds.filter(m => m.end >= today).map(m => m.season))].slice(0, 2);
@@ -1071,8 +1071,8 @@ function openDetails(id, day = 0) {
   const map = safeUrl(storeInfo(e)?.mapa) || (e.scope === 'portugal' && (addr || e.local || e.localidade)
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr ? [e.loja, addr].filter(Boolean).join(', ') : [e.local || e.loja, e.localidade].filter(Boolean).join(', '))}` : null);
   const store = storeKey(e);
-  // Acções compactas: inscrição em destaque; o resto em botões curtos; calendário num menu.
-  // Sem link de inscrição num torneio em Portugal: a inscrição faz-se na loja, e a página da loja passa a acção principal.
+  // Ações compactas: inscrição em destaque; o resto em botões curtos; calendário num menu.
+  // Sem link de inscrição num torneio em Portugal: a inscrição faz-se na loja, e a página da loja passa a ação principal.
   const socials = storeLinkList(storeInfo(e));
   const viaStore = !link && !isInfo(e) && e.scope === 'portugal';
   const primary = link
@@ -1080,7 +1080,7 @@ function openDetails(id, day = 0) {
     : viaStore ? (socials.length
       ? `<a class="primary" href="${esc(socials[0][0])}" target="_blank" rel="noopener">Inscrição na loja · ${socials[0][1]} ↗</a>`
       : '<span class="unavailable">Inscrição na loja</span>') : '';
-  // Acções secundárias em botões grandes com ícone e nome claro (pedido do Mário, 25/11).
+  // Ações secundárias em botões grandes com ícone e nome claro (pedido do Mário, 25/11).
   const tile = (icon, label, attrs, tag = 'a') => `<${tag} class="act" ${attrs}>${ICONS[icon]}<span class="act-label">${label}</span>${tag === 'a' && /target=/.test(attrs) ? '<span class="act-ext" aria-hidden="true">↗</span>' : ''}</${tag}>`;
   // Sem LIGACAO, o botão principal já leva à primeira rede da loja: não a repetimos em baixo.
   const extraSocials = (viaStore ? socials.slice(1) : socials);
@@ -1196,7 +1196,7 @@ document.getElementById('reset').addEventListener('click', () => { document.getE
 
 /* ---------- Mapa (fase 2 do «Perto de mim», 15/12): Portugal desenhado pelo site, um ponto por loja ----------
    Sem serviços externos: contorno simplificado de Portugal continental + Açores e Madeira num quadro à parte.
-   Mostra os torneios que passam nos filtros activos; tocar num ponto mostra os torneios dessa loja. */
+   Mostra os torneios que passam nos filtros ativos; tocar num ponto mostra os torneios dessa loja. */
 let mapMode = false, mapSel = null;
 const PT_OUTLINE = [[-8.87,41.87],[-8.64,42.03],[-8.48,42.08],[-8.26,42.15],[-8.08,42.03],[-8.2,41.9],[-7.9,41.88],[-7.6,41.88],[-7.45,41.93],[-7.2,41.98],[-6.95,41.95],[-6.75,41.98],[-6.55,41.95],[-6.27,41.65],[-6.19,41.58],[-6.5,41.25],[-6.93,41.03],[-6.8,40.85],[-6.83,40.6],[-6.86,40.45],[-6.95,40.25],[-6.87,40.02],[-7.02,39.67],[-7.5,39.65],[-7.38,39.4],[-7.25,39.28],[-7.03,38.98],[-7.1,38.88],[-7.2,38.75],[-7.3,38.45],[-7.3,38.2],[-7.05,38.2],[-6.95,38.13],[-7.25,37.98],[-7.5,37.55],[-7.41,37.17],[-7.93,36.98],[-8.25,37.08],[-8.54,37.12],[-8.67,37.09],[-8.99,37.0],[-8.8,37.4],[-8.88,37.95],[-8.89,38.48],[-9.21,38.41],[-9.24,38.64],[-9.16,38.68],[-9.0,38.66],[-8.93,38.78],[-8.99,38.9],[-9.08,38.8],[-9.09,38.73],[-9.2,38.69],[-9.42,38.69],[-9.5,38.78],[-9.4,39.37],[-9.08,39.6],[-8.9,40.15],[-8.75,40.64],[-8.65,41.0],[-8.68,41.15],[-8.77,41.38],[-8.85,41.7]];
 const MAP = { w: 360, h: 520, lon0: -10.3, lat0: 42.25, sx: 360 / 4.25, sy: 520 / 5.35 };
@@ -1432,7 +1432,7 @@ function openSubscribe() {
     return `<div class="feed"><div class="feed-head"><h3>${f.title}</h3><span class="feed-count">${countLabel}</span></div><p>${f.desc}</p>
       <div class="feed-actions"><a href="${esc(webcal)}">Apple / Outlook</a><a href="${esc(google)}" target="_blank" rel="noopener">Google Calendar</a><button type="button" class="share-btn feed-copy" data-url="${esc(https)}">Copiar link</button></div></div>`;
   }).join('');
-  document.getElementById('dialog-body').innerHTML = `<div class="dialog-top"><div><div class="dialog-meta">Calendário</div><h2 id="modal-title">Subscrever no teu calendário</h2><div class="dialog-location">Os torneios aparecem no calendário do telemóvel ou do computador e actualizam-se sozinhos quando a agenda muda (o calendário verifica de poucas em poucas horas).</div></div><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="feeds">${items}</div>`;
+  document.getElementById('dialog-body').innerHTML = `<div class="dialog-top"><div><div class="dialog-meta">Calendário</div><h2 id="modal-title">Subscrever no teu calendário</h2><div class="dialog-location">Os torneios aparecem no calendário do telemóvel ou do computador e atualizam-se sozinhos quando a agenda muda (o calendário verifica de poucas em poucas horas).</div></div><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="feeds">${items}</div>`;
   document.getElementById('dialog-actions').innerHTML = '';
   dialog.showModal();
   document.getElementById('close-dialog').addEventListener('click', () => dialog.close());
@@ -1572,8 +1572,8 @@ async function init() {
     today = todayLisbon();
     const updated = new Date(data.generatedAt);
     const stamp = new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(updated);
-    $('#footnote').innerHTML = `<strong>Fonte:</strong> Google Calendar «Torneios MTG». Última actualização: ${esc(stamp)}. Horas em hora de Portugal continental.`;
-    $('#updated').textContent = `actualizado ${stamp}`;
+    $('#footnote').innerHTML = `<strong>Fonte:</strong> Google Calendar «Torneios MTG». Última atualização: ${esc(stamp)}. Horas em hora de Portugal continental.`;
+    $('#updated').textContent = `atualizado ${stamp}`;
     if (!Number.isNaN(updated.getTime())) { generatedAt = updated; generatedStamp = stamp; }
     await storesReady;
     buildFilters();

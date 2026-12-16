@@ -1,6 +1,6 @@
 // Vencedores dos RCQs a partir das listas oficiais (Google Docs «RCQs 26/27 R2/R3 STANDARD»).
 // Os documentos são públicos («qualquer pessoa com o link»): lê-se a exportação em texto simples.
-// Só se usa a secção «Vencedores»; os anúncios de torneios (com preço «21€», check-in, prémios) são ignorados.
+// Só se usa a seção «Vencedores»; os anúncios de torneios (com preço «21€», check-in, prémios) são ignorados.
 //
 // Formato esperado (como nos documentos):
 //   15 AGOSTO (Sábado)
@@ -52,7 +52,7 @@ export function splitStore(raw) {
 }
 
 /**
- * Lê a secção «Vencedores» de uma lista. round: «R2», «R3»…; season: «2026/27» (senão lê «Season 26/27» do texto).
+ * Lê a seção «Vencedores» de uma lista. round: «R2», «R3»…; season: «2026/27» (senão lê «Season 26/27» do texto).
  * Devolve [{ date, store, city, name, deck, players, format, round, season }].
  */
 export function parseWinnersText(text, { round = null, season = null } = {}) {

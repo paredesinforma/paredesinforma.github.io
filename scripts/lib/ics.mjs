@@ -1,5 +1,5 @@
 // Leitor mínimo de iCalendar (RFC 5545), sem dependências.
-// Converte cada VEVENT num objecto "cru" comum ao adaptador da API do Google:
+// Converte cada VEVENT num objeto "cru" comum ao adaptador da API do Google:
 // { id, summary, description, location, status, start, end, recurrence }
 // em que start/end são { date: 'YYYY-MM-DD' } ou { dateTime: ISO-UTC, timeZone }.
 

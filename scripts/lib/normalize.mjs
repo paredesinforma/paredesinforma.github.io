@@ -192,7 +192,7 @@ export function normalizeDates(start, end) {
   }
   const s = lisbonParts(start.dateTime);
   const e = end?.dateTime ? lisbonParts(end.dateTime) : s;
-  // Um evento que termina exactamente às 00:00 do dia seguinte (ex.: 20:00–00:00) não é de vários dias.
+  // Um evento que termina exatamente às 00:00 do dia seguinte (ex.: 20:00–00:00) não é de vários dias.
   const endsAtMidnight = e.time === '00:00' && e.date === addDays(s.date, 1) && s.time !== '00:00';
   return { allDay: false, dateStart: s.date, dateEnd: endsAtMidnight ? s.date : e.date, timeStart: s.time, timeEnd: e.time, instantStart: new Date(start.dateTime).toISOString() };
 }
@@ -318,7 +318,7 @@ export function normalizeEvent(raw) {
   // Data em que o evento foi criado no calendário (só o dia), para a etiqueta «Novo» no site.
   const cr = String(raw.created || '').match(/^(\d{4})-?(\d{2})-?(\d{2})/);
   const criado = cr ? `${cr[1]}-${cr[2]}-${cr[3]}` : null;
-  // Momento exacto (UTC), para o «Novo desde a última visita».
+  // Momento exato (UTC), para o «Novo desde a última visita».
   const crt = String(raw.created || '').match(/^(\d{4})-?(\d{2})-?(\d{2})T(\d{2}):?(\d{2}):?(\d{2})/);
   const criadoEm = crt ? `${crt[1]}-${crt[2]}-${crt[3]}T${crt[4]}:${crt[5]}:${crt[6]}Z` : null;
 

@@ -232,9 +232,9 @@ test('7. evento que acaba às 00:00 aparece num só dia; eventos de vários dias
   const page = await open({ width: 1280 });
   const row = t => page.eval(`[...document.querySelectorAll('.event-row')].find(r => r.textContent.includes(${JSON.stringify(t)}))?.innerText`);
   const night = await row('Loja Exemplo Centro');
-  // LCQ nocturno: 4 Dez 20:00 → 5 Dez 00:00
+  // LCQ noturno: 4 Dez 20:00 → 5 Dez 00:00
   const nightRow = await page.eval(`[...document.querySelectorAll('.event-row')].find(r => r.getAttribute('aria-label').includes('4 Dezembro'))?.innerText`);
-  assert.ok(nightRow, `linha do evento nocturno: ${night}`);
+  assert.ok(nightRow, `linha do evento noturno: ${night}`);
   assert.ok(!/4–5|5 Dezembro/.test(nightRow), 'não deve aparecer como 2 dias');
   await page.eval(`[...document.querySelectorAll('.event-row')].find(r => r.getAttribute('aria-label').includes('4 Dezembro')).click()`);
   const modal = await page.eval(`document.getElementById('dialog-body').innerText`);
@@ -706,7 +706,7 @@ test('21. links partilháveis: filtros e torneio no endereço', { skip }, async 
   const st = await page.eval(`({ search: location.search, count: document.getElementById('count').textContent, shown: !document.getElementById('share-filters').hidden })`);
   const p = new URLSearchParams(st.search);
   assert.equal(p.get('onde'), null); assert.equal(p.get('distrito'), district); assert.equal(p.get('circuito'), 'RCQ'); assert.equal(p.get('formato'), `${fmt},Limited`);
-  assert.ok(st.shown, 'botão «Partilhar filtros» com filtros activos');
+  assert.ok(st.shown, 'botão «Partilhar filtros» com filtros ativos');
   // Abrir o mesmo endereço noutra página repõe as escolhas.
   const labels = pg => Promise.all(['format', 'place', 'circuit'].map(k => msLabel(pg, k)));
   const want = await labels(page);
@@ -856,7 +856,7 @@ test('23. app web: manifesto, ícones, service worker e agenda sem rede', { skip
   const help = await page.eval(`[document.getElementById('detail-dialog').open, document.querySelectorAll('.install-steps li').length]`);
   assert.deepEqual(help, [true, 3], JSON.stringify(page.errors));
   await page.eval(`document.getElementById('close-dialog').click()`);
-  // Service worker activo e a controlar a página.
+  // Service worker ativo e a controlar a página.
   await page.waitFor(`navigator.serviceWorker && navigator.serviceWorker.controller`, 15000);
   // Sem rede: a página abre na mesma com a última agenda guardada e mostra o aviso.
   const rows = await page.eval(`document.querySelectorAll('.event-row').length`);
@@ -928,7 +928,7 @@ test('24. atalhos por tipo, subscrição do calendário, «daqui a N», bandeira
 
 // ---------- Layout compacto (24/11/2026) ----------
 test('25. layout compacto: o primeiro torneio aparece perto do topo, sem título «Agenda» nem legenda', { skip }, async () => {
-  // 390 px: +30 px desde o lote 1 (botões de 40 px e «actualizado há X», que com fontes largas passa para 2.ª linha).
+  // 390 px: +30 px desde o lote 1 (botões de 40 px e «atualizado há X», que com fontes largas passa para 2.ª linha).
   // +30 px no computador desde 25/11: linha «Torneios competitivos…» por cima dos atalhos (âmbito do site, decisão D2).
   for (const [w, h, max] of [[1280, 900, 450], [1600, 1000, 450], [390, 844, 530], [320, 640, 580]]) {
     const page = await open({ width: w, height: h });
@@ -996,7 +996,7 @@ test('27. ecrãs baixos: «Limpar/Feito» das listas sempre visíveis; vencedore
 });
 
 
-test('28. detalhe compacto: sem informação repetida; calendário num menu; acções numa barra', { skip }, async () => {
+test('28. detalhe compacto: sem informação repetida; calendário num menu; ações numa barra', { skip }, async () => {
   for (const w of [1280, 390]) {
     const page = await open({ width: w });
     await page.eval(`[...document.querySelectorAll('.event-row')].find(r => r.querySelector('.type-pill').textContent.startsWith('RCQ')).click()`);
@@ -1090,7 +1090,7 @@ test('32. vencedores: histórico com nomes próprios (WPNQ, Season 1…) e anos 
   const seasons = await page.eval(`[...document.querySelectorAll('#win-seasons .quick')].map(b => b.textContent)`);
   if (!seasons.includes('2023/24')) { await page.close(); return; } // dados sem histórico
   assert.deepEqual(seasons.slice(0, 3), ['Desde 2023', '2023/24', '2024/25']);
-  assert.equal(await page.eval(`document.querySelector('#win-seasons [aria-pressed=true]').textContent`), '2026/27', 'abre na época actual');
+  assert.equal(await page.eval(`document.querySelector('#win-seasons [aria-pressed=true]').textContent`), '2026/27', 'abre na época atual');
   await page.eval(`[...document.querySelectorAll('#win-seasons .quick')].find(b => b.textContent === '2023/24').click()`);
   assert.deepEqual(await page.eval(`[...document.querySelectorAll('#win-rounds .quick')].map(b => b.firstChild.textContent.trim())`), ['Todas', 'WPNQ R5', 'WPNQ R6']);
   // WPNQ R6 começa em Janeiro de 2024 (e não de 2023).
@@ -1103,7 +1103,7 @@ test('32. vencedores: histórico com nomes próprios (WPNQ, Season 1…) e anos 
   await page.close();
 });
 
-test('33. lote 1: atalhos mantêm o «Onde», inscrição na loja, RC a anunciar, hora e preço, actualizado há', { skip }, async () => {
+test('33. lote 1: atalhos mantêm o «Onde», inscrição na loja, RC a anunciar, hora e preço, atualizado há', { skip }, async () => {
   const page = await open({ width: 390 });
   // Atalho RCQ depois de escolher Portugal: o «Onde» mantém-se.
   await pick(page, 'place', 'Portugal');
@@ -1117,8 +1117,8 @@ test('33. lote 1: atalhos mantêm o «Onde», inscrição na loja, RC a anunciar
   // Hora e preço na linha do torneio.
   const wp = await page.eval(`(() => { const e = events.find(x => x.scope === 'portugal' && x.timeStart && !x.allDay && x.dateStart === x.dateEnd && x.preco != null && document.querySelector('.event-row[data-id="' + x.id + '"]')); return e ? [e.timeStart, document.querySelector('.event-row[data-id="' + e.id + '"] .meta-m').textContent] : null; })()`);
   if (wp) assert.ok(wp[1].includes(wp[0]), `hora na linha: ${wp[1]}`);
-  // «actualizado há …» ao lado do contador, sem mexer no texto do contador.
-  assert.match(await page.eval(`document.getElementById('updated-ago').textContent`), /actualizado (agora|há|ontem)/);
+  // «atualizado há …» ao lado do contador, sem mexer no texto do contador.
+  assert.match(await page.eval(`document.getElementById('updated-ago').textContent`), /atualizado (agora|há|ontem)/);
   assert.match(await page.eval(`document.getElementById('count').textContent`), COUNT_RE);
   // RCQ futuro sem destino: «Regional Championship a anunciar».
   const rcq = await page.eval(`(() => { const e = events.find(x => x.typeKey === 'rcq' && !isPastEvent(x)); if (!e) return null; const saved = winRounds; winRounds = []; delete e.qualifica; renderEvents(); const t = document.querySelector('.event-row[data-id="' + e.id + '"] .qualifies')?.textContent || ''; winRounds = saved; return t; })()`);
@@ -1126,7 +1126,7 @@ test('33. lote 1: atalhos mantêm o «Onde», inscrição na loja, RC a anunciar
   // Com o RC da round nas listas oficiais, o nome é o mesmo que em Vencedores («RC Praga 2027»), não o do calendário.
   const same = await page.eval(`(() => { const e = events.find(x => x.typeKey === 'rcq' && !isPastEvent(x)); if (!e) return null; winRounds = [{ season: e.epoca || null, round: e.ronda, rc: 'RC Praga 2027' }]; e.qualifica = 'Regional Championship Prague'; renderEvents(); return document.querySelector('.event-row[data-id="' + e.id + '"] .qualifies')?.textContent || ''; })()`);
   if (same !== null) assert.equal(same, 'Qualifica para RC Praga 2027');
-  // Torneio em Portugal sem link: a acção principal é a inscrição na loja.
+  // Torneio em Portugal sem link: a ação principal é a inscrição na loja.
   const act = await page.eval(`(() => { const e = events.find(x => x.scope === 'portugal' && !x.ligacao && !isInfo(x)); if (!e) return null; openDetails(e.id); const a = document.querySelector('#dialog-actions .primary, #dialog-actions .unavailable'); return a.textContent; })()`);
   if (act !== null) assert.match(act, /^Inscrição na loja/);
   assert.ok(!(await page.eval(`document.getElementById('dialog-body').textContent.includes('Atribuída pela data')`)));
@@ -1272,7 +1272,7 @@ test('38. lote 3: ranking «Desde 2023», página de jogador, «Como qualificar�
   assert.equal(pl.name, top);
   assert.equal(pl.rows, await page.eval(`winners.filter(w => w.name === ${JSON.stringify(top)}).length`));
   assert.equal(pl.links, 0, 'sem link para o próprio jogador');
-  assert.ok(pl.nav, 'separador Vencedores activo');
+  assert.ok(pl.nav, 'separador Vencedores ativo');
   // Para onde apurou: em cada grupo e em cada vitória.
   assert.ok(await page.eval(`[...document.querySelectorAll('#player .store-round')].every(h => / → RC /.test(h.textContent))`), 'grupos com o RC de destino');
   assert.ok(await page.eval(`[...document.querySelectorAll('#player .result')].every(r => r.querySelector('.rc-dest')?.textContent.startsWith('→ RC'))`));
@@ -1346,7 +1346,7 @@ test('segurança: CSP no HTML autoriza o script inline do tema (hash certo) e n�
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   assert.equal(inline.length, 1, 'só deve haver um script inline (o do tema)');
   const hash = createHash('sha256').update(inline[0], 'utf8').digest('base64');
-  assert.ok(csp.includes(`'sha256-${hash}'`), 'o hash do script do tema na CSP está desactualizado');
+  assert.ok(csp.includes(`'sha256-${hash}'`), 'o hash do script do tema na CSP está desatualizado');
   assert.match(html, /<meta name="referrer" content="strict-origin-when-cross-origin">/);
 });
 
@@ -1564,7 +1564,7 @@ test('13. detalhe: o botão principal diz «Inscrever» ou «Ver anúncio» conf
   await m.close();
 });
 
-test('14. detalhe no telemóvel: folha encostada ao fundo com as acções fixas; Esc fecha primeiro o menu do calendário', { skip }, async () => {
+test('14. detalhe no telemóvel: folha encostada ao fundo com as ações fixas; Esc fecha primeiro o menu do calendário', { skip }, async () => {
   const page = await open({ width: 390, height: 844 });
   await page.eval(`(() => { const e = events.find(x => !isInfo(x)); openDetails(e.id); })()`);
   const r = await page.eval(`(() => { const d = document.getElementById('detail-dialog').getBoundingClientRect(), a = document.getElementById('dialog-actions').getBoundingClientRect(), b = document.getElementById('dialog-body');
@@ -1572,7 +1572,7 @@ test('14. detalhe no telemóvel: folha encostada ao fundo com as acções fixas;
   assert.equal(r.w, 390, 'largura toda');
   assert.ok(r.bottom <= 1, `encostada ao fundo: ${r.bottom}`);
   assert.ok(r.h <= 0.95, 'no máximo 94% da altura');
-  assert.ok(r.actionsBottom <= 1 && r.bodyFits, 'acções fixas em baixo');
+  assert.ok(r.actionsBottom <= 1 && r.bodyFits, 'ações fixas em baixo');
   // Esc: primeiro o menu do calendário, depois o detalhe.
   await page.eval(`document.getElementById('cal-toggle').click()`);
   assert.equal(await page.eval(`document.getElementById('cal-menu').hidden`), false);
@@ -1602,7 +1602,7 @@ test('11a. filtros no telemóvel: folha no fundo com as opções como botões, �
   assert.equal(look.btn, 'none'); assert.ok(look.radius >= 20); assert.deepEqual(look.heads, ['"Formato"', '"Onde"', '"Tipo"']);
   const total = +look.ok.match(/\d+/)[0];
   assert.ok(total > 0, look.ok);
-  // Escolher um formato actualiza a lista e o número do botão de baixo, sem fechar a folha.
+  // Escolher um formato atualiza a lista e o número do botão de baixo, sem fechar a folha.
   await page.eval(`[...document.querySelectorAll('.ms[data-key=format] .ms-opt')].find(o => !o.classList.contains('zero')).querySelector('input').click()`);
   const after = +(await page.eval(`document.getElementById('sheet-ok').textContent`)).match(/\d+/)[0];
   assert.ok(after > 0 && after < total, `${after} < ${total}`);

@@ -197,6 +197,22 @@ test('9. telemóvel: chips de meses saltam para o mês, marcam o mês visível e
   await pc.close();
 });
 
+test('1. telemóvel: cabeçalho do dia numa linha (sem mês nem «1 torneio»); no computador fica completo', { skip }, async () => {
+  const q = `(() => { const cards = [...document.querySelectorAll('.day-card')]; const one = cards.find(c => c.querySelector('.day-count.one')), many = cards.find(c => c.querySelector('.day-count:not(.one)')); const vis = e => !!e && getComputedStyle(e).display !== 'none'; return { one: !!one, oneCount: one && vis(one.querySelector('.day-count')), manyCount: many && vis(many.querySelector('.day-count')), mon: vis(cards[0].querySelector('.mon-name')), h: Math.round(cards[0].querySelector('.day-head').getBoundingClientRect().height) }; })()`;
+  const m = await open({ width: 390 });
+  const a = await m.eval(q);
+  assert.ok(a.one, 'a fixture tem um dia com um só torneio');
+  assert.equal(a.oneCount, false, '«1 torneio» escondido no telemóvel');
+  assert.equal(a.manyCount, true, 'a contagem com 2 ou mais continua');
+  assert.equal(a.mon, false, 'o mês sai do cabeçalho do dia');
+  assert.ok(a.h <= 52, `cabeçalho baixo (${a.h}px)`);
+  await m.close();
+  const d = await open({ width: 1280 });
+  const b = await d.eval(q);
+  assert.equal(b.oneCount, true); assert.equal(b.mon, true);
+  await d.close();
+});
+
 test('6. contador: nunca «0 torneios» quando há datas informativas visíveis', { skip }, async () => {
   const page = await open({ width: 1280 });
   const state = () => page.eval(`[document.getElementById('count').textContent, document.querySelectorAll('.info-row').length, document.querySelectorAll('.event-row').length]`);
@@ -567,7 +583,7 @@ test('15b. listas: teclado (setas, espaço, Esc), fechar ao tocar fora e acessib
 test('16. «Hoje», «Amanhã» e «Este fim de semana» nos cabeçalhos dos dias', { skip }, async () => {
   for (const [w, theme] of [[1280, 'light'], [320, 'dark']]) {
     const page = await open({ width: w, theme });
-    const r = await page.eval(`[...document.querySelectorAll('.day-card')].map(c => ({ date: c.dataset.date, rel: c.querySelector('.day-rel')?.textContent || null, label: c.getAttribute('aria-label'), overlap: (() => { const a = c.querySelector('.day-names').getBoundingClientRect(), b = c.querySelector('.day-count')?.getBoundingClientRect(); return b ? a.right > b.left + 0.5 : false; })() }))`);
+    const r = await page.eval(`[...document.querySelectorAll('.day-card')].map(c => ({ date: c.dataset.date, rel: c.querySelector('.day-rel')?.textContent || null, label: c.getAttribute('aria-label'), overlap: (() => { const a = c.querySelector('.day-names').getBoundingClientRect(), b = c.querySelector('.day-count')?.getBoundingClientRect(); return b && b.width ? a.right > b.left + 0.5 : false; })() }))`);
     const today = '2026-11-23'; // data fixa do harness (segunda-feira)
     const diff = d => Math.round((new Date(d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
     let marked = 0;

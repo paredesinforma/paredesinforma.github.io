@@ -609,3 +609,11 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
  .month-chip{flex:none;border:0;background:transparent;color:var(--secondary);font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer}
  .month-chip.on{background:var(--text);color:var(--paper)}
 }
+/* Telemóvel: cabeçalho do dia mais baixo (o mês já está no título do bloco; «1 torneio» não acrescenta nada). */
+@media(max-width:760px){
+ .day-head{padding:8px 14px;gap:10px}
+ .day-mon{margin-top:0}
+ .mon-name{display:none}
+ .day-count.one{display:none}
+ .day-card{margin-top:10px}
+}

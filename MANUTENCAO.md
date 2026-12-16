@@ -15,6 +15,7 @@ Tudo o que aparece no site vem de três sítios: o **Google Calendar «Torneios 
    - Não sabes um valor? Escreve «A confirmar» ou apaga a linha. Nunca inventes.
    - Pré-releases são sempre Sealed (não é preciso `FORMATO`). Os RCQs ganham a round e o «Qualifica para» sozinhos pela data.
    - **Premodern:** os Road to Nationals usam `TIPO: Road to Nationals` (o vencedor ganha 1 bye e a inscrição no Nacional, escrito em `NOTAS`); o Nacional, o LA Open e a final da Supercup são `Campeonato / Evento especial`. Sem horário anunciado, evento de dia inteiro. Fontes: linktr.ee/premodernportugal e o calendário da Premodern Portugal.
+   - **Eventos de vários dias** (Spotlight, Regional Championship, Pro Tour, Worlds): se souberes o programa de cada dia, acrescenta à descrição um campo `DIAS:` com **uma linha por dia**, no formato `Dia N: texto` (ex.: `Dia 1: Abertura do recinto às 09:00.` / `Dia 2: Começa o Main Event (Limited), de 2 dias. Inscrição: 120 €.`). No site o evento aparece um cartão por dia («Dia 2 de 3») e, ao abrir, cada dia mostra o seu programa em «Neste dia». Dia sem linha = fica sem programa; escreve só o que a organização anunciou.
 3. **Publicar** (passo 3 abaixo). Os torneios acrescentados desde a última visita de cada pessoa (no máximo há 3 dias) aparecem com a etiqueta «Novo».
 
 **Esconder sem apagar:** escreve `SITE: Não` na descrição, ou marca o evento como Privado. **Apagar:** apaga no Calendar (fica 30 dias no lixo).

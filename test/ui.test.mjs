@@ -283,7 +283,8 @@ test('10. eventos de vários dias: intervalo no primeiro dia e «A decorrer · D
     const card = label => page.eval(`[...document.querySelectorAll('.day-card')].find(c => c.getAttribute('aria-label') === ${JSON.stringify(label)})?.innerText || ''`);
     // Datas informativas de vários dias (janela de prerelease 15–17 Jan) continuam no dia 16.
     const d16 = await card('Sábado, 16 de Janeiro de 2027');
-    assert.match(d16, /A DECORRER\s*Prerelease Edição Exemplo\s*Dia 2 de 3\s*·\s*15–17 Jan/i, `16 Jan: ${d16}`);
+    assert.match(d16, /Prerelease Edição Exemplo\s*Dia 2 de 3\s*·\s*15–17 Jan/i, `16 Jan: ${d16}`);
+    assert.ok(!/A DECORRER/i.test(d16), `dia futuro sem «A decorrer»: ${d16}`);
     // Regional Championship 5–7 Mar: intervalo no dia 5, continuação no dia 7 (cartão do fim da Round 3).
     const d5 = await card('Sexta-feira, 5 de Março de 2027');
     assert.ok(d5.includes('5–7 Mar · 3 dias') && d5.includes('Regional Championship Exemplo'), `5 Mar: ${d5}`);
@@ -297,7 +298,7 @@ test('10. eventos de vários dias: intervalo no primeiro dia e «A decorrer · D
       return { same: c.dataset.id === first.dataset.id, tag: c.tagName, price: !!c.querySelector('.price-col'), aria: c.getAttribute('aria-label') };
     })()`);
     assert.ok(r.same && r.tag === 'BUTTON' && !r.price, JSON.stringify(r));
-    assert.match(r.aria, /^A decorrer: Regional Championship Exemplo, dia 3 de 3/);
+    assert.match(r.aria, /^Regional Championship Exemplo, dia 3 de 3/);
     await page.eval(`(() => { const c = [...document.querySelectorAll('.cont-row')].find(x => x.textContent.includes('Regional Championship Exemplo')); c.focus(); c.click(); })()`);
     assert.ok((await page.eval(`document.getElementById('dialog-body').innerText`)).includes('Regional Championship Exemplo'));
     assert.ok(await page.eval(`document.getElementById('detail-dialog').open`));

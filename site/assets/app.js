@@ -494,7 +494,7 @@ const qualifiesFor = e => e.qualifica || (e.typeKey === 'rcq' && !isPastEvent(e)
 // Hora e preço na lista (decisão de 24/11): as horas variam entre lojas. Hora = início no calendário (check-in).
 function whenPrice(e) {
   const time = e.dateStart === e.dateEnd && !e.allDay && e.timeStart ? e.timeStart : '';
-  const price = e.scope === 'portugal' ? (e.preco != null ? (e.preco === 0 ? 'Grátis' : euro(e.preco)) : '') : '';
+  const price = e.scope === 'portugal' ? (e.preco != null ? (e.preco === 0 ? 'Grátis' : euro(e.preco)) : (e.precoTexto ? '' : 'preço a confirmar')) : '';
   return [time, price].filter(Boolean).join(' · ');
 }
 function rowHtml(e, { inStore = false } = {}) {
@@ -531,7 +531,9 @@ function infoHtml(e) {
 function contHtml(e, date) {
   const label = `Dia ${daysBetween(e.dateStart, date) + 1} de ${spanDays(e)}`;
   const name = displayName(e);
-  return `<button type="button" class="cont-row ${typeClass(e)}" data-id="${esc(e.id)}" aria-label="A decorrer: ${esc(name)}, ${esc(label.toLowerCase())} (${esc(rangeLabel(e))})"><span class="cont-kind">A decorrer</span><span class="cont-name">${esc(name)}</span><span class="cont-when">${esc(label)}  ·  ${esc(rangeLabel(e, true))}</span></button>`;
+  // «A decorrer» só no próprio dia; nos dias futuros fica só o ponto de cor + nome + «Dia N de M».
+  const hoje = date === today;
+  return `<button type="button" class="cont-row ${typeClass(e)}" data-id="${esc(e.id)}" aria-label="${hoje ? 'A decorrer: ' : ''}${esc(name)}, ${esc(label.toLowerCase())} (${esc(rangeLabel(e))})"><span class="cont-kind">${hoje ? 'A decorrer' : ''}</span><span class="cont-name">${esc(name)}</span><span class="cont-when">${esc(label)}  ·  ${esc(rangeLabel(e, true))}</span></button>`;
 }
 
 function milestoneHtml(m, kind) {

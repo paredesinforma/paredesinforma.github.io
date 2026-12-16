@@ -160,6 +160,18 @@ test('5. navegação: #winners responde a mudanças de endereço e ao botão Vol
   await page.close(); await p2.close(); await p3.close();
 });
 
+test('5b. Vencedores: ao abrir a partir da agenda já com scroll, o título fica por baixo do cabeçalho fixo', { skip }, async () => {
+  for (const w of [390, 1280]) {
+    const page = await open({ width: w });
+    await page.eval(`scrollTo(0, 1500); document.querySelector('[data-view=winners]').click()`);
+    await new Promise(r => setTimeout(r, 700));
+    const r = await page.eval(`({ y: scrollY, hdr: document.querySelector('.site-header').getBoundingClientRect().bottom, h1: document.querySelector('.winners-head h1').getBoundingClientRect().top })`);
+    assert.equal(r.y, 0, `largura ${w}: a página volta ao topo`);
+    assert.ok(r.h1 >= r.hdr, `largura ${w}: título (${r.h1}) abaixo do cabeçalho (${r.hdr})`);
+    await page.close();
+  }
+});
+
 test('6. contador: nunca «0 torneios» quando há datas informativas visíveis', { skip }, async () => {
   const page = await open({ width: 1280 });
   const state = () => page.eval(`[document.getElementById('count').textContent, document.querySelectorAll('.info-row').length, document.querySelectorAll('.event-row').length]`);

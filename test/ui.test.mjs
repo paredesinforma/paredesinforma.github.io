@@ -1634,3 +1634,32 @@ test('11a. filtros no telemóvel: folha no fundo com as opções como botões, �
   assert.equal(await d.eval(`getComputedStyle(document.querySelector('.sheet-head')).display + getComputedStyle(document.querySelector('.sheet-foot')).display + getComputedStyle(document.querySelector('.ms-btn')).display`), 'nonenoneflex');
   await d.close();
 });
+
+test('16. aviso «Põe a agenda no ecrã»: só em telemóvel, a partir da 2.ª visita, no máximo 2 vezes, ×  fecha para sempre', { skip }, async () => {
+  const page = await open({ width: 390 });
+  const run = args => page.eval(`(() => { window.__m = window.__m || new Map(); const st = { getItem: k => window.__m.has(k) ? window.__m.get(k) : null, setItem: (k, v) => window.__m.set(k, v) }; return installToastDecision({ coarse: true, standalone: false, plain: true, ...${JSON.stringify(args)}, st }); })()`);
+  assert.equal(await run({ day: '2026-11-24' }), false, '1.ª visita: nada');
+  assert.equal(await run({ day: '2026-11-24' }), false, 'mesmo dia: continua a ser a 1.ª visita');
+  assert.equal(await run({ day: '2026-11-25', coarse: false }), false, 'computador: nunca (a visita conta na mesma)');
+  assert.equal(await run({ day: '2026-11-26', standalone: true }), false, 'dentro da app instalada: nunca');
+  assert.equal(await run({ day: '2026-11-27', plain: false }), false, 'link partilhado: nunca');
+  assert.equal(await run({ day: '2026-11-28' }), true, 'visita com telemóvel normal: aparece');
+  assert.equal(await run({ day: '2026-11-28' }), false, 'no máximo uma vez por dia');
+  assert.equal(await run({ day: '2026-11-29' }), true, 'segunda e última vez');
+  assert.equal(await run({ day: '2026-11-30' }), false, 'no máximo 2 vezes');
+  // O × fecha para sempre.
+  assert.equal(await page.eval(`(() => { window.__m = new Map(); const st = { getItem: k => window.__m.has(k) ? window.__m.get(k) : null, setItem: (k, v) => window.__m.set(k, v) };
+    installToastDecision({ day: 'a', coarse: true, standalone: false, plain: true, st }); window.__st = st; return true; })()`), true);
+  await page.eval(`showInstallToast()`);
+  assert.equal(await page.eval(`document.querySelectorAll('.install-toast').length`), 1);
+  const box = await page.eval(`(() => { const r = document.querySelector('.install-toast').getBoundingClientRect(); return { centered: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 1, bottom: Math.round(innerHeight - r.bottom), w: Math.round(r.width) }; })()`);
+  assert.ok(box.centered && box.bottom >= 10 && box.bottom <= 40 && box.w <= 320, JSON.stringify(box));
+  // Com a folha dos filtros aberta, o aviso esconde-se.
+  await page.eval(`document.getElementById('filters-toggle').click()`);
+  assert.equal(await page.eval(`getComputedStyle(document.querySelector('.install-toast')).display`), 'none');
+  await page.eval(`document.getElementById('sheet-ok').click(); document.querySelector('.it-close').click()`);
+  assert.equal(await page.eval(`document.querySelectorAll('.install-toast').length`), 0);
+  assert.equal(await page.eval(`JSON.parse(localStorage.getItem(INSTALL_STATE_KEY)).closed`), true);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

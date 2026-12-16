@@ -1512,6 +1512,42 @@ document.getElementById('install-app').addEventListener('click', async () => {
   openInstallHelp();
 });
 updateInstallLink();
+
+/* Aviso a flutuar «Põe a agenda no ecrã»: só em telemóveis, a partir da 2.ª visita (em dias diferentes), no máximo 2 vezes, uma por dia.
+   O × fecha-o para sempre. Só se guardam, neste aparelho, os dias das visitas e se já foi mostrado ou fechado. */
+const INSTALL_VISITS_KEY = 'torneios-portugal-visitas', INSTALL_STATE_KEY = 'torneios-portugal-instalar';
+const INSTALL_TOAST_MAX = 2, INSTALL_TOAST_MS = 12000;
+/** Regista a visita de hoje e diz se o aviso deve aparecer (e, se sim, conta-o como mostrado). `st`: onde guardar (por omissão, o localStorage). */
+function installToastDecision({ day, coarse, standalone, plain, st = localStorage }) {
+  let visits = [], state = {};
+  try { visits = JSON.parse(st.getItem(INSTALL_VISITS_KEY) || '[]'); state = JSON.parse(st.getItem(INSTALL_STATE_KEY) || '{}'); } catch (e) { /* sem armazenamento: não há aviso */ return false; }
+  if (!Array.isArray(visits)) visits = [];
+  if (!visits.includes(day)) visits = [...visits, day].slice(-5);
+  try { st.setItem(INSTALL_VISITS_KEY, JSON.stringify(visits)); } catch (e) { return false; }
+  if (!coarse || standalone || !plain || state.closed || visits.length < 2) return false;
+  if ((state.shown || 0) >= INSTALL_TOAST_MAX || state.lastDay === day) return false;
+  try { st.setItem(INSTALL_STATE_KEY, JSON.stringify({ ...state, shown: (state.shown || 0) + 1, lastDay: day })); } catch (e) { return false; }
+  return true;
+}
+function showInstallToast() {
+  if (document.querySelector('.install-toast')) return;
+  const box = document.createElement('div');
+  box.className = 'install-toast'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Instalar a agenda');
+  box.innerHTML = '<button type="button" class="it-close" aria-label="Fechar e não mostrar mais">×</button><div class="it-title">Põe a agenda no ecrã</div><div class="it-text">Abre mais depressa, como uma app.</div><button type="button" class="it-go">Instalar</button>';
+  const remove = forever => {
+    clearTimeout(timer); box.remove();
+    if (forever) try { const st = JSON.parse(localStorage.getItem(INSTALL_STATE_KEY) || '{}'); localStorage.setItem(INSTALL_STATE_KEY, JSON.stringify({ ...st, closed: true })); } catch (e) { /* sem armazenamento */ }
+  };
+  const timer = setTimeout(() => remove(false), INSTALL_TOAST_MS);
+  box.querySelector('.it-close').addEventListener('click', () => remove(true));
+  box.querySelector('.it-go').addEventListener('click', () => { remove(true); document.getElementById('install-app').click(); });
+  window.addEventListener('appinstalled', () => remove(true), { once: true });
+  document.body.appendChild(box);
+}
+function startInstallToast() {
+  const plain = !location.search && (!location.hash || location.hash === '#agenda');
+  if (installToastDecision({ day: today, coarse: matchMedia('(pointer: coarse)').matches, standalone: isStandalone(), plain })) setTimeout(showInstallToast, 1500);
+}
 // Aviso quando não há rede (a agenda vem da cópia guardada).
 const updateOnline = () => { document.getElementById('offline-note').hidden = navigator.onLine !== false; };
 window.addEventListener('online', updateOnline); window.addEventListener('offline', updateOnline); updateOnline();
@@ -1557,6 +1593,7 @@ async function init() {
   dataReady = true;
   if (events.length) applyFiltersFromUrl();
   applyView(viewFromHash());
+  startInstallToast();
 }
 /* ---------- Vencedores: escolher a época e a round (a R1 de 2026/27 não se mistura com a R1 de 2027/28) ---------- */
 let winSeason = null, winRound = '', winRounds = [], winTitle = 'RCQ';

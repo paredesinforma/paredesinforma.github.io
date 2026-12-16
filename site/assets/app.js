@@ -339,8 +339,10 @@ function renderPanel(key) {
   // Nome curto no botão (rounds: «R3 2026/27»); o «+N» fica fora do corte para nunca desaparecer.
   const short = names.map(n => n.replace(/^Round (\d+) · /, 'R$1 '));
   btn.querySelector('.ms-label').innerHTML = !names.length ? esc(PLACEHOLDER[key]) : `<span class="ms-main">${esc(short[0])}</span>${names.length > 1 ? ` <span class="ms-more">+${names.length - 1}</span>` : ''}`;
-  btn.title = names.length ? names.join(', ') : '';
-  btn.setAttribute('aria-label', names.length ? `${PLACEHOLDER[key]}: ${names.join(', ')}` : PLACEHOLDER[key]);
+  const hintOf = n => { const h = trees[key].flatMap(t => t.children ? [t, ...t.children] : [t]).find(t => t.label === n)?.hint; return h ? `${n} (${h})` : n; };
+  const full = names.map(hintOf);
+  btn.title = names.length ? full.join(', ') : '';
+  btn.setAttribute('aria-label', names.length ? `${PLACEHOLDER[key]}: ${full.join(', ')}` : PLACEHOLDER[key]);
   updateFiltersBadge();
 }
 

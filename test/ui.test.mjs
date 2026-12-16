@@ -172,6 +172,13 @@ test('5b. Vencedores: ao abrir a partir da agenda já com scroll, o título fica
   }
 });
 
+test('11b. filtro Formato: com «Limited» escolhido, a dica «Sealed, Draft» chega ao título e ao rótulo do botão', { skip }, async () => {
+  const page = await open({ width: 390 });
+  const r = await page.eval(`(() => { document.getElementById('filters-toggle').click(); const o = [...document.querySelectorAll('.ms[data-key=format] .ms-opt')].find(x => x.querySelector('.ms-text').textContent === 'Limited'); if (!o) return null; o.querySelector('input').click(); const b = document.querySelector('.ms[data-key=format] .ms-btn'); return { title: b.title, aria: b.getAttribute('aria-label'), label: b.querySelector('.ms-label').textContent }; })()`);
+  if (r) { assert.equal(r.title, 'Limited (Sealed, Draft)'); assert.equal(r.aria, 'Formato: Limited (Sealed, Draft)'); assert.equal(r.label, 'Limited'); }
+  await page.close();
+});
+
 test('6. contador: nunca «0 torneios» quando há datas informativas visíveis', { skip }, async () => {
   const page = await open({ width: 1280 });
   const state = () => page.eval(`[document.getElementById('count').textContent, document.querySelectorAll('.info-row').length, document.querySelectorAll('.event-row').length]`);

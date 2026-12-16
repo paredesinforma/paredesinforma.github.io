@@ -772,9 +772,9 @@ eventsEl.addEventListener('click', ev => {
   const el = ev.target.closest('[data-id]');
   if (el) openDetails(el.dataset.id, +el.dataset.day || 0);
 });
-document.getElementById('store').addEventListener('click', ev => {
+for (const id of ['store', 'league']) document.getElementById(id).addEventListener('click', ev => {
   const el = ev.target.closest('[data-id]');
-  if (el) openDetails(el.dataset.id);
+  if (el) openDetails(el.dataset.id, +el.dataset.day || 0);
 });
 
 /* ---------- Lojas ---------- */
@@ -915,6 +915,25 @@ function renderQualify() {
 const LEAGUES = { lpp: { short: 'LPP', name: 'Liga Portuguesa de Pauper', format: 'Pauper' } };
 // A fase vem do título do torneio («Etapa», «Qualificador», «Final»); o que não encaixa conta como etapa.
 const leaguePhase = e => (/\bfinal\b/i.test(e.title) ? 'Final' : /qualif/i.test(e.title) ? 'Qualificadores' : 'Etapas');
+// Lista própria das ligas: uma linha por torneio com a data, a loja (e a localidade), a fase e a hora/preço.
+const LEAGUE_PHASE_ONE = { Etapas: 'Etapa', Qualificadores: 'Qualificador', Final: 'Final' };
+function leagueRowHtml(e) {
+  const d = asDate(e.dateStart), phase = leaguePhase(e), wp = whenPrice(e);
+  const name = e.loja ? displayName(e) : '', pending = !name;
+  return `<button type="button" class="lg-row ${typeClass(e)}${phase === 'Final' ? ' is-final' : ''}${isPastEvent(e) ? ' is-past' : ''}" data-id="${esc(e.id)}" aria-label="Detalhes de ${esc(name || e.title)}, ${esc(formatDate(e.dateStart))}">`
+    + `<span class="lg-date"><b>${d.getDate()}</b><small>${shortWeek[d.getDay()]}</small></span>`
+    + `<span class="lg-main"><b${pending ? ' class="pending"' : ''}>${esc(name || 'Local a confirmar')}${newPill(e)}</b>${e.localidade ? `<small>${esc(e.localidade)}</small>` : ''}</span>`
+    + `<span class="lg-side"><span class="lg-phase">${LEAGUE_PHASE_ONE[phase]}</span>${wp ? `<span>${esc(wp)}</span>` : ''}</span></button>`;
+}
+function leagueListHtml(list, past) {
+  const byMonth = new Map();
+  for (const e of list) { const k = e.dateStart.slice(0, 7); if (!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(e); }
+  const dir = past ? -1 : 1;
+  return [...byMonth.keys()].sort((a, b) => dir * a.localeCompare(b)).map(k => {
+    const d = asDate(k + '-01'), rows = byMonth.get(k).sort((a, b) => dir * a.dateStart.localeCompare(b.dateStart));
+    return `<section class="lg-month" aria-label="${months_[d.getMonth()]} ${d.getFullYear()}"><h4 class="lg-month-title">${months_[d.getMonth()]}<span>${d.getFullYear()}</span></h4><div class="lg-list">${rows.map(leagueRowHtml).join('')}</div></section>`;
+  }).join('');
+}
 function renderLeague(slug) {
   const el = document.getElementById('league'), lg = LEAGUES[slug];
   const list = lg ? events.filter(e => e.typeKey === slug && !isInfo(e)) : [];
@@ -944,8 +963,8 @@ function renderLeague(slug) {
     <div class="store-actions"><button type="button" class="share-btn" id="league-subscribe">Subscrever ${esc(lg.short)}</button><button type="button" class="share-btn" id="share-league">Partilhar</button></div></div>
     <div class="lg-phases">${phases}</div>
     <h3 class="store-section">Próximos torneios</h3>
-    ${upcoming.length ? `<div class="store-events">${monthsHtml(upcoming, false, { inStore: true }).html}</div>` : '<p class="store-none">Sem torneios marcados de momento.</p>'}
-    ${past.length ? `<details class="store-past"><summary>Torneios anteriores (${past.length})</summary><div class="store-events">${monthsHtml(past, false, { past: true, inStore: true }).html}</div></details>` : ''}
+    ${upcoming.length ? `<div>${leagueListHtml(upcoming, false)}</div>` : '<p class="store-none">Sem torneios marcados de momento.</p>'}
+    ${past.length ? `<details class="store-past"><summary>Torneios anteriores (${past.length})</summary><div>${leagueListHtml(past, true)}</div></details>` : ''}
   </div>`;
   el.querySelector('#league-subscribe').addEventListener('click', () => openSubscribe(`calendar-${slug}.ics`));
   el.querySelector('#share-league').addEventListener('click', async ev => {

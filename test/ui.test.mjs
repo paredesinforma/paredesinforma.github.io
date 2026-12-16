@@ -1764,6 +1764,15 @@ test('19. liga LPP: nome por extenso, faixa na agenda, ligação no detalhe e p�
   const ph = await page.eval(`[...document.querySelectorAll('.lg-ph')].map(p => p.querySelector('b').textContent + '|' + (p.querySelector('em')?.textContent || '') + '|' + p.classList.contains('next'))`);
   assert.deepEqual(ph, ['Etapas|Próximo: 1 Dez|false', 'Qualificadores|Concluída|false', 'Final||false'].map((v, i) => (i === 0 ? v.replace('false', 'true') : v)));
   assert.equal(await page.eval(`document.querySelector('.nav .active')?.dataset.view`), 'agenda');
+  // Os torneios têm o mesmo aspeto da agenda (com o nome da loja) e abrem o detalhe ao clicar.
+  assert.equal(await page.eval(`document.querySelectorAll('#league .lg-row').length`), 4, '2 por jogar + 2 anteriores');
+  assert.equal(await page.eval(`document.querySelectorAll('#league .event-row, #league .day-card').length`), 0, 'lista própria, não a da agenda');
+  const first = await page.eval(`document.querySelector('#league .lg-row').textContent`);
+  assert.ok(/Loja A/.test(first) && /Etapa/.test(first), first);
+  assert.match(await page.eval(`document.querySelector('#league .lg-row.is-final')?.textContent || ''`), /Final/);
+  await page.eval(`document.querySelector('#league .lg-row').click()`);
+  await page.waitFor(`document.getElementById('detail-dialog').open`);
+  await page.eval(`document.getElementById('detail-dialog').close()`);
   // Calendário só da LPP.
   await page.eval(`document.getElementById('league-subscribe').click()`);
   await page.waitFor(`document.getElementById('detail-dialog').open`);

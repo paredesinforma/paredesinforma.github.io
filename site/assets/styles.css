@@ -692,3 +692,16 @@ body:has(.toolbar.filters-open) .install-toast,body:has(dialog[open]) .install-t
 .lg-ph b{display:block;font-size:15px;font-weight:800}.lg-ph span{display:block;margin-top:3px;font-size:13px;color:var(--secondary)}
 .lg-ph em{display:block;margin-top:4px;font-style:normal;font-size:13px;font-weight:700;color:var(--text)}.lg-ph em.done{color:var(--muted);font-weight:600}
 @media(max-width:760px){.lg-phases{grid-template-columns:1fr;gap:16px}}
+/* Lista própria das ligas */
+.lg-month{margin-top:22px}
+.lg-month-title{margin:0 0 8px;font-size:22px;font-weight:800;letter-spacing:-.03em}.lg-month-title span{margin-left:8px;font-size:15px;font-weight:500;color:var(--muted)}
+.lg-list{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.lg-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 14px;align-items:center;width:100%;padding:12px 14px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lg-row:first-child{border-top:0}.lg-row:hover{background:var(--hover)}
+.lg-row.is-past{opacity:.7}
+.lg-date{text-align:center;line-height:1.1}.lg-date b{display:block;font-size:26px;font-weight:800}.lg-date small{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--secondary)}
+.lg-main{min-width:0}.lg-main b{display:block;font-size:16px;font-weight:800}.lg-main b.pending{color:var(--muted);font-weight:600}.lg-main small{display:block;margin-top:2px;font-size:13px;color:var(--secondary)}
+.lg-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right;font-size:13px;color:var(--secondary)}
+.lg-phase{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--t-tint);color:var(--t-fg);font-size:12px;font-weight:700;line-height:1.45}
+.lg-row.is-final .lg-phase{background:var(--t-fg);color:var(--type-on)}
+@media(max-width:760px){.lg-row{grid-template-columns:48px minmax(0,1fr);padding:12px}.lg-side{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 10px;text-align:left}}

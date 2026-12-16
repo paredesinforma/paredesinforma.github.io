@@ -918,10 +918,10 @@ function renderQualify() {
 const premodernNacional = e => e.scope === 'portugal' && /premodern/i.test(e.formato || '') && /nacional/i.test(e.title || '') && e.typeKey !== 'road to nationals';
 const LEAGUES = {
   lpp: { short: 'LPP', name: 'Liga Portuguesa de Pauper', match: e => e.typeKey === 'lpp', phases: [
-    { label: 'Etapas', one: 'Etapa', is: () => true },
-    { label: 'Nacional', one: 'Nacional', is: e => /nacional/i.test(e.title) || /nacional/i.test(e.fase || '') },
-    { label: 'Qualificadores', one: 'Qualificador', is: e => /qualif/i.test(e.title) },
-    { label: 'Final', one: 'Final', is: e => /\bfinal\b/i.test(e.title), last: true }] },
+    { label: 'Etapas', one: 'Etapa', is: () => true, apura: 'Apura 1 jogador por etapa' },
+    { label: 'Nacional', one: 'Nacional', is: e => /nacional/i.test(e.title) || /nacional/i.test(e.fase || ''), apura: 'Apura 2 jogadores' },
+    { label: 'Qualificadores', one: 'Qualificador', is: e => /qualif/i.test(e.title), apura: 'Apura 2 jogadores por qualificador' },
+    { label: 'Final', one: 'Final', is: e => /\bfinal\b/i.test(e.title), last: true }], note: 'Apuram-se ainda os 4 jogadores com mais pontos na liga (contam os 8 melhores torneios de cada um).' },
   lll: { short: 'LLL', name: 'Lisbon Legacy League', match: e => e.typeKey === 'lll', phases: [
     { label: 'Qualifiers', one: 'Qualifier', is: () => true },
     { label: 'Final', one: 'Final', is: e => /\bfinal\b/i.test(e.title) || /^final$/i.test(e.fase || ''), last: true }] },
@@ -961,14 +961,15 @@ function renderLeague(slug) {
   // As fases são as da edição em curso (o ano do próximo torneio, ou do último se já acabou).
   const year = (upcoming[0] || list[list.length - 1]).dateStart.slice(0, 4), edition = list.filter(e => e.dateStart.startsWith(year));
   const nextId = upcoming[0]?.id;
-  const phases = lg.phases.map(ph => ({ n: ph.label, l: edition.filter(e => leaguePhase(lg, e) === ph) })).filter(g => g.l.length).map(g => {
+  const phases = lg.phases.map(ph => ({ ph, n: ph.label, l: edition.filter(e => leaguePhase(lg, e) === ph) })).filter(g => g.l.length).map(g => {
+    const ph = g.ph;
     const dates = g.l.map(e => e.dateStart).sort(), left = g.l.filter(e => !isPastEvent(e));
     const range = rangeLabel({ dateStart: dates[0], dateEnd: dates[dates.length - 1] }, true);
     const place = g.l.length === 1 ? [g.l[0].loja, g.l[0].localidade].filter((v, i, a) => v && a.indexOf(v) === i).join(', ') : '';
     const where = place ? ` · ${place}` : '';
     // Com um só torneio a data já está na linha de cima: «Próximo» só serve quando há vários.
     const status = !left.length ? 'Concluída' : g.l.length > 1 ? `Próximo: ${rangeLabel(left[0], true)}` : '';
-    return `<div class="lg-ph${g.l.some(e => e.id === nextId) ? ' next' : ''}"><b>${g.n}</b><span>${g.l.length > 1 ? `${plural(g.l.length, 'torneio', 'torneios')} · ` : ''}${esc(range)}${esc(where)}</span>${status ? `<em${left.length ? '' : ' class="done"'}>${esc(status)}</em>` : ''}</div>`;
+    return `<div class="lg-ph${g.l.some(e => e.id === nextId) ? ' next' : ''}"><b>${g.n}</b><span>${g.l.length > 1 ? `${plural(g.l.length, 'torneio', 'torneios')} · ` : ''}${esc(range)}${esc(where)}</span>${status ? `<em${left.length ? '' : ' class="done"'}>${esc(status)}</em>` : ''}${ph.apura ? `<i>${esc(ph.apura)}</i>` : ''}</div>`;
   }).join('');
   const stats = [`${plural(edition.length, 'torneio', 'torneios')} em ${year}`, edition.length - edition.filter(e => !isPastEvent(e)).length ? `${edition.filter(isPastEvent).length} já realizados` : null, plural(new Set(edition.map(e => e.loja).filter(Boolean)).size, 'loja', 'lojas')].filter(Boolean).join(' · ');
   document.title = `${lg.name} (${lg.short}) — Torneios MTG Portugal`;
@@ -976,7 +977,7 @@ function renderLeague(slug) {
     <a href="#agenda" class="back-link">← Agenda</a>
     <div class="store-head"><div><h1>${esc(lg.name)}</h1><p class="store-stats">${esc(stats)}</p></div>
     <div class="store-actions"><button type="button" class="share-btn" id="league-subscribe">Subscrever ${esc(lg.short)}</button><button type="button" class="share-btn" id="share-league">Partilhar</button></div></div>
-    <div class="lg-phases">${phases}</div>
+    <div class="lg-phases">${phases}</div>${lg.note ? `<p class="lg-note">${esc(lg.note)}</p>` : ''}
     <h3 class="store-section">Próximos torneios</h3>
     ${upcoming.length ? `<div>${leagueListHtml(upcoming, false, lg)}</div>` : '<p class="store-none">Sem torneios marcados de momento.</p>'}
     ${past.length ? `<details class="store-past"><summary>Torneios anteriores (${past.length})</summary><div>${leagueListHtml(past, true, lg)}</div></details>` : ''}

@@ -685,12 +685,14 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 body:has(.toolbar.filters-open) .install-toast,body:has(dialog[open]) .install-toast{display:none}
 .usual{margin:10px 0 2px;font-size:14px;color:var(--secondary)}.usual b{color:var(--text)}
 .rcq-strip .rs-link{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--accent);text-decoration:none}.rcq-strip .rs-link:hover{text-decoration:underline}
-.lg-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:24px 0 0}
+.lg-phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:22px;margin:24px 0 0}
 /* Só informação (não são botões): sem caixa nem contorno, só uma linha por cima; a da próxima fase tem a cor de destaque. */
 .lg-ph{padding:10px 0 0;border-top:3px solid var(--line)}
 .lg-ph.next{border-top-color:var(--accent)}
 .lg-ph b{display:block;font-size:15px;font-weight:800}.lg-ph span{display:block;margin-top:3px;font-size:13px;color:var(--secondary)}
 .lg-ph em{display:block;margin-top:4px;font-style:normal;font-size:13px;font-weight:700;color:var(--text)}.lg-ph em.done{color:var(--muted);font-weight:600}
+.lg-ph i{display:block;margin-top:4px;font-style:normal;font-size:13px;color:var(--muted)}
+.lg-note{margin:14px 0 0;font-size:13px;color:var(--muted)}
 @media(max-width:760px){.lg-phases{grid-template-columns:1fr;gap:16px}}
 /* Lista própria das ligas */
 .lg-month{margin-top:22px}

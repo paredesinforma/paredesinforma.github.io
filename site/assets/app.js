@@ -819,6 +819,15 @@ function storeLinksHtml(info) {
   return storeLinkList(info).map(([u, t]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>`).join('');
 }
 let winners = [];
+const USUAL_LAST = 8, USUAL_MIN = 3;
+function usualPlayers(e) {
+  if (e.typeKey !== 'rcq' || e.scope !== 'portugal') return null;
+  const k = storeKey(e);
+  if (!k) return null;
+  const last = winners.filter(w => w.players > 0 && storeKeyFor(w.store, w.city) === k).sort((a, b) => b.date.localeCompare(a.date)).slice(0, USUAL_LAST);
+  if (last.length < USUAL_MIN) return null;
+  return { avg: Math.round(last.reduce((t, w) => t + w.players, 0) / last.length), n: last.length };
+}
 
 // Vencedores da loja agrupados por época e round (mais recente primeiro), sem link para a própria loja.
 function storeWinsHtml(wins, opts = { self: true }) {
@@ -1068,6 +1077,8 @@ function openDetails(id, day = 0) {
   if (e.checkin) fact('Check-in', e.checkin);
   if (e.scope === 'portugal' && !isInfo(e)) fact('Juiz', e.juiz || 'A confirmar', !e.juiz);
 
+  // Média de jogadores nos últimos RCQs da loja (os resultados só cobrem RCQ; outros tipos e formatos não se comparam).
+  const usual = usualPlayers(e);
   if (dayNo) fact('Evento todo', `${rangeLabel(e)} ${asDate(e.dateEnd).getFullYear()}`);
   const list = (title, items) => (items && items.length ? `<div class="detail-section"><h3>${esc(title)}</h3><ul>${items.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : '');
   const sub = [];
@@ -1085,6 +1096,7 @@ function openDetails(id, day = 0) {
     + (dayNo ? `<div class="day-tabs" role="group" aria-label="Dias do evento">${Array.from({ length: nDays }, (_, i) => { const d = addDaysTo(e.dateStart, i); return `<button type="button" class="day-tab${i + 1 === dayNo ? ' on' : ''}" data-daytab="${i + 1}" aria-pressed="${i + 1 === dayNo}">${shortWeek[asDate(d).getDay()]} ${asDate(d).getDate()}</button>`; }).join('')}</div>` + (diasMap(e)[dayNo] ? `<div class="day-today"><b>Neste dia</b>${esc(diasMap(e)[dayNo])}</div>` : '') : '')
     + (qualifiesFor(e) ? `<div class="dialog-qualifica">Qualifica para <b>${esc(qualifiesFor(e))}</b> <a href="#qualificar" class="qualify-link">Como funciona?</a></div>` : '')
     + (facts.length ? `<dl class="facts">${facts.join('')}</dl>` : '')
+    + (usual ? `<p class="usual">Média de <b>${usual.avg} jogadores</b> nos últimos ${usual.n} RCQs desta loja</p>` : '')
     + list('Prémios', e.premios)
     + list('Notas', e.notas)
     + (e.emRevisao ? '<div class="dialog-note">Alguns dados deste evento estão a ser confirmados. Consulta o anúncio original antes de te inscreveres.</div>' : '');

@@ -683,3 +683,4 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .it-go{min-height:40px;padding:9px 14px;border:0;border-radius:8px;background:var(--text);color:var(--paper);font:inherit;font-weight:700;cursor:pointer}
 .it-close{position:absolute;top:2px;right:2px;width:40px;height:40px;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
 body:has(.toolbar.filters-open) .install-toast,body:has(dialog[open]) .install-toast{display:none}
+.usual{margin:10px 0 2px;font-size:14px;color:var(--secondary)}.usual b{color:var(--text)}

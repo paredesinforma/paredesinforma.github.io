@@ -1721,3 +1721,22 @@ test('22g. mapa no computador: abre ao lado da lista (a lista não desaparece), 
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('18. detalhe de RCQ: «Média de X jogadores nos últimos N RCQs desta loja» (só com 3 ou mais resultados; não em outros tipos)', { skip }, async () => {
+  const page = await open({ width: 390 });
+  await page.eval(`(() => { STORE_INFO.clear(); loadStoreInfo([{ nome: 'Loja A', localidade: 'Porto', coords: [41.15, -8.61] }], {});
+    const ev = (id, typeKey, tipo) => ({ id, title: tipo + ' - Loja A', loja: 'Loja A', localidade: 'Porto', scope: 'portugal', typeKey, tipo, formato: 'Standard', dateStart: '2027-01-10', dateEnd: '2027-01-10', allDay: true });
+    events = [ev('r1', 'rcq', 'RCQ'), ev('p1', 'outro', 'Pauper')];
+    winners = [[10, 20], [20, 20], [30, 20], [40, 20], [50, 20], [60, 20], [70, 20], [80, 20], [90, 20], [100, 20]].map(([n], i) => ({ store: 'Loja A', city: 'Porto', date: '2026-0' + (i < 9 ? i + 1 : 9) + '-1' + (i % 9), players: n })); })()`);
+  // Só contam os 8 mais recentes: 20 a 100 jogadores → média 60.
+  await page.eval(`openDetails('r1')`);
+  assert.match(await page.eval(`document.querySelector('.usual')?.textContent || ''`), /^Média de \d+ jogadores nos últimos 8 RCQs desta loja$/);
+  const avg = await page.eval(`+document.querySelector('.usual b').textContent.match(/\\d+/)[0]`);
+  assert.ok(avg >= 20 && avg <= 100, 'média ' + avg);
+  await page.eval(`openDetails('p1')`);
+  assert.equal(await page.eval(`document.querySelector('.usual')`), null, 'só em RCQ');
+  await page.eval(`winners = winners.slice(0, 2); openDetails('r1')`);
+  assert.equal(await page.eval(`document.querySelector('.usual')`), null, 'menos de 3 resultados: não aparece');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

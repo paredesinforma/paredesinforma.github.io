@@ -930,11 +930,13 @@ function renderLeague(slug) {
   const phases = ['Etapas', 'Qualificadores', 'Final'].map(n => ({ n, l: edition.filter(e => leaguePhase(e) === n) })).filter(g => g.l.length).map(g => {
     const dates = g.l.map(e => e.dateStart).sort(), left = g.l.filter(e => !isPastEvent(e));
     const range = rangeLabel({ dateStart: dates[0], dateEnd: dates[dates.length - 1] }, true);
-    const where = g.n === 'Final' && g.l.length === 1 ? ` · ${[g.l[0].loja, g.l[0].localidade].filter((v, i, a) => v && a.indexOf(v) === i).join(', ')}` : '';
-    const status = !left.length ? 'Concluída' : `Próximo: ${rangeLabel(left[0], true)}`;
-    return `<div class="lg-ph${g.l.some(e => e.id === nextId) ? ' next' : ''}"><b>${g.n}</b><span>${plural(g.l.length, 'torneio', 'torneios')} · ${esc(range)}${esc(where)}</span><em${left.length ? '' : ' class="done"'}>${esc(status)}</em></div>`;
+    const place = g.n === 'Final' && g.l.length === 1 ? [g.l[0].loja, g.l[0].localidade].filter((v, i, a) => v && a.indexOf(v) === i).join(', ') : '';
+    const where = place ? ` · ${place}` : '';
+    // Com um só torneio a data já está na linha de cima: «Próximo» só serve quando há vários.
+    const status = !left.length ? 'Concluída' : g.l.length > 1 ? `Próximo: ${rangeLabel(left[0], true)}` : '';
+    return `<div class="lg-ph${g.l.some(e => e.id === nextId) ? ' next' : ''}"><b>${g.n}</b><span>${g.l.length > 1 ? `${plural(g.l.length, 'torneio', 'torneios')} · ` : ''}${esc(range)}${esc(where)}</span>${status ? `<em${left.length ? '' : ' class="done"'}>${esc(status)}</em>` : ''}</div>`;
   }).join('');
-  const stats = [`${plural(edition.length, 'torneio', 'torneios')} em ${year}`, edition.length - edition.filter(e => !isPastEvent(e)).length ? `${edition.filter(isPastEvent).length} já realizados` : null, plural(new Set(edition.map(e => e.loja)).size, 'loja', 'lojas')].filter(Boolean).join(' · ');
+  const stats = [`${plural(edition.length, 'torneio', 'torneios')} em ${year}`, edition.length - edition.filter(e => !isPastEvent(e)).length ? `${edition.filter(isPastEvent).length} já realizados` : null, plural(new Set(edition.map(e => e.loja).filter(Boolean)).size, 'loja', 'lojas')].filter(Boolean).join(' · ');
   document.title = `${lg.name} (${lg.short}) — Torneios MTG Portugal`;
   el.innerHTML = `<div class="store-page">
     <a href="#agenda" class="back-link">← Agenda</a>

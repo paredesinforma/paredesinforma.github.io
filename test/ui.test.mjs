@@ -1761,8 +1761,8 @@ test('19. liga LPP: nome por extenso, faixa na agenda, ligação no detalhe e p�
   await page.waitFor(`document.body.dataset.view === 'league' && document.querySelector('#league h1')`);
   assert.equal(await page.eval(`document.querySelector('#league h1').textContent`), 'Liga Portuguesa de Pauper');
   assert.match(await page.eval(`document.title`), /Liga Portuguesa de Pauper \(LPP\)/);
-  const ph = await page.eval(`[...document.querySelectorAll('.lg-ph')].map(p => p.querySelector('b').textContent + '|' + p.querySelector('em').textContent + '|' + p.classList.contains('next'))`);
-  assert.deepEqual(ph, ['Etapas|Próximo: 1 Dez|false', 'Qualificadores|Concluída|false', 'Final|Próximo: 12 Dez|false'].map((v, i) => (i === 0 ? v.replace('false', 'true') : v)));
+  const ph = await page.eval(`[...document.querySelectorAll('.lg-ph')].map(p => p.querySelector('b').textContent + '|' + (p.querySelector('em')?.textContent || '') + '|' + p.classList.contains('next'))`);
+  assert.deepEqual(ph, ['Etapas|Próximo: 1 Dez|false', 'Qualificadores|Concluída|false', 'Final||false'].map((v, i) => (i === 0 ? v.replace('false', 'true') : v)));
   assert.equal(await page.eval(`document.querySelector('.nav .active')?.dataset.view`), 'agenda');
   // Calendário só da LPP.
   await page.eval(`document.getElementById('league-subscribe').click()`);

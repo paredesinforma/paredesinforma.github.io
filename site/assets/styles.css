@@ -627,3 +627,11 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .dialog-share-text{display:none}
 @media(min-width:761px){#cal-toggle{padding:0 10px}#cal-toggle .dialog-share-text{display:inline;margin-left:6px;font-size:12.5px;font-weight:700}}
 @media(max-width:760px){.pt-side{scroll-margin-top:24px}}
+/* Telemóvel: o detalhe é uma folha encostada ao fundo, com o botão principal fixo em baixo. */
+@media(max-width:760px){
+  .dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0;border-width:1px 0 0;max-height:94dvh}
+  .dialog[open]{display:flex;flex-direction:column}
+  .dialog::before{content:"";display:block;flex:none;width:40px;height:4px;margin:8px auto 0;border-radius:2px;background:var(--strong-line)}
+  .dialog-body{max-height:none;flex:1 1 auto;min-height:0}
+  .dialog-actions{flex:none;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}

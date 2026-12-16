@@ -1110,6 +1110,14 @@ function openDetails(id, day = 0) {
 }
 dialog.addEventListener('close', () => { if (urlReady) writeUrl(currentParams()); originFocus?.focus(); });
 dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+// Esc fecha uma camada de cada vez: com o menu do calendário aberto, fecha só o menu (o Esc seguinte fecha o detalhe).
+dialog.addEventListener('cancel', ev => {
+  const menu = document.getElementById('cal-menu');
+  if (!menu || menu.hidden) return;
+  ev.preventDefault();
+  menu.hidden = true;
+  const t = document.getElementById('cal-toggle'); t?.setAttribute('aria-expanded', 'false'); t?.focus();
+});
 
 /* ---------- Vistas ---------- */
 /* ---------- Vistas (Agenda / Vencedores), ligadas ao endereço ---------- */

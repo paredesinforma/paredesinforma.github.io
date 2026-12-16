@@ -1563,3 +1563,28 @@ test('13. detalhe: o botão principal diz «Inscrever» ou «Ver anúncio» conf
   assert.equal(await m.eval(`(() => { const e = events.find(x => !isInfo(x)); openDetails(e.id); return getComputedStyle(document.querySelector('#cal-toggle .dialog-share-text')).display; })()`), 'none');
   await m.close();
 });
+
+test('14. detalhe no telemóvel: folha encostada ao fundo com as acções fixas; Esc fecha primeiro o menu do calendário', { skip }, async () => {
+  const page = await open({ width: 390, height: 844 });
+  await page.eval(`(() => { const e = events.find(x => !isInfo(x)); openDetails(e.id); })()`);
+  const r = await page.eval(`(() => { const d = document.getElementById('detail-dialog').getBoundingClientRect(), a = document.getElementById('dialog-actions').getBoundingClientRect(), b = document.getElementById('dialog-body');
+    return { w: Math.round(d.width), bottom: Math.round(innerHeight - d.bottom), h: d.height / innerHeight, actionsBottom: Math.round(d.bottom - a.bottom), bodyFits: b.scrollHeight <= b.clientHeight || getComputedStyle(b).overflowY === 'auto' }; })()`);
+  assert.equal(r.w, 390, 'largura toda');
+  assert.ok(r.bottom <= 1, `encostada ao fundo: ${r.bottom}`);
+  assert.ok(r.h <= 0.95, 'no máximo 94% da altura');
+  assert.ok(r.actionsBottom <= 1 && r.bodyFits, 'acções fixas em baixo');
+  // Esc: primeiro o menu do calendário, depois o detalhe.
+  await page.eval(`document.getElementById('cal-toggle').click()`);
+  assert.equal(await page.eval(`document.getElementById('cal-menu').hidden`), false);
+  await page.eval(`document.getElementById('detail-dialog').dispatchEvent(new Event('cancel', { cancelable: true }))`);
+  assert.equal(await page.eval(`document.getElementById('cal-menu').hidden`), true, 'o Esc fecha o menu');
+  assert.equal(await page.eval(`document.getElementById('detail-dialog').open`), true, 'o detalhe continua aberto');
+  assert.equal(await page.eval(`(() => { const ev = new Event('cancel', { cancelable: true }); document.getElementById('detail-dialog').dispatchEvent(ev); return ev.defaultPrevented; })()`), false, 'sem menu aberto o Esc segue o comportamento normal');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  // Computador: continua o cartão centrado.
+  const d = await open({ width: 1280 });
+  await d.eval(`openDetails(events.find(x => !isInfo(x)).id)`);
+  assert.ok(await d.eval(`document.getElementById('detail-dialog').getBoundingClientRect().width <= 640`));
+  await d.close();
+});

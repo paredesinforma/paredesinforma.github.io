@@ -1476,6 +1476,13 @@ test('22f. mapa: botão Mapa/Lista, um ponto por loja (ou grupo), tocar mostra o
     document.getElementById('map-toggle').click(); })()`);
   const a = await page.eval(`({ dots: document.querySelectorAll('.pt-dot').length, label: document.getElementById('map-toggle').textContent.trim(), rows: document.querySelectorAll('.event-row').length })`);
   assert.deepEqual(a, { dots: 2, label: 'Lista', rows: 0 });
+  // Pontos com pelo menos 8 px no ecrã e o nome da localidade ao lado, sem tapar outros pontos.
+  const lab = await page.eval(`(() => { const svg = document.querySelector('.pt-map'), sc = svg.getScreenCTM().a;
+    return { names: [...document.querySelectorAll('.pt-label')].map(t => t.textContent).sort(), minR: Math.min(...[...document.querySelectorAll('.pt-dot circle')].map(c => +c.getAttribute('r') * sc)),
+      overlap: [...document.querySelectorAll('.pt-label')].some(t => { const b = t.getBoundingClientRect(); return [...document.querySelectorAll('.pt-dot circle')].some(c => { const d = c.getBoundingClientRect(); return b.left < d.right && b.right > d.left && b.top < d.bottom && b.bottom > d.top; }); }) }; })()`);
+  assert.deepEqual(lab.names, ['Faro', 'Porto']);
+  assert.ok(lab.minR >= 7.9, `raio mínimo no ecrã: ${lab.minR}`);
+  assert.equal(lab.overlap, false, 'nomes não tapam pontos');
   await page.eval(`document.querySelector('.pt-dot[data-store^="Loja A"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
   assert.equal(await page.eval(`document.querySelectorAll('.pt-store .pt-ev').length`), 2);
   // No telemóvel, depois de tocar num ponto a lista da loja fica à vista (sem ter de descer à mão).

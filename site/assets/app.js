@@ -728,7 +728,7 @@ function renderEvents() {
     + (pastPart ? `<optgroup label="Passados">${pastPart.sortedKeys.map(k => opt(pastPart.months, k).replace('value="', 'value="p')).join('')}</optgroup>` : '');
   renderMonthChips(mapMode ? [] : sortedKeys.map(k => ({ key: k, date: months.get(k).date })));
   eventsEl.innerHTML = strips + html + (pastPart ? `<section class="past-section" aria-label="Eventos passados"><h2 class="past-heading">Eventos passados <span>do mais recente para o mais antigo</span></h2>${pastPart.html}</section>` : '');
-  if (mapMode) eventsEl.innerHTML = mapHtml(upcoming);
+  if (mapMode) { eventsEl.innerHTML = mapHtml(upcoming); placeMapLabels(); }
 }
 
 eventsEl.addEventListener('click', ev => {
@@ -1223,14 +1223,20 @@ function mapHtml(list) {
     if (g) { g.stores.push(p); const n = g.stores.length; g.xy = [(g.xy[0] * (n - 1) + p.xy[0]) / n, (g.xy[1] * (n - 1) + p.xy[1]) / n]; }
     else groups.push({ xy: [...p.xy], stores: [p] });
   }
-  for (const g of groups) { g.n = g.stores.reduce((a, p) => a + p.events.length, 0); g.id = g.stores.map(p => p.name + '|' + p.place).sort().join('§'); }
+  for (const g of groups) {
+    g.n = g.stores.reduce((a, p) => a + p.events.length, 0); g.id = g.stores.map(p => p.name + '|' + p.place).sort().join('§');
+    // Nome no mapa: a localidade com mais torneios do ponto.
+    const byPlace = new Map();
+    for (const p of g.stores) if (p.place) byPlace.set(p.place, (byPlace.get(p.place) || 0) + p.events.length);
+    g.place = [...byPlace.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  }
   const sel = groups.find(g => g.id === mapSel || g.stores.some(p => p.name + '|' + p.place === mapSel));
   const label = g => g.stores.length > 1 ? `${plural(g.stores.length, 'loja', 'lojas')}, ${plural(g.n, 'torneio', 'torneios')}` : `${g.stores[0].name}, ${plural(g.n, 'torneio', 'torneios')}`;
   const svg = `<svg class="pt-map" viewBox="${vb.map(v => v.toFixed(1)).join(' ')}" role="img" aria-label="Mapa de Portugal com ${plural(pts.length, 'loja', 'lojas')}">
     <path class="pt-land" d="${path}"/>
     ${k > 1 ? '' : `<g class="pt-islands"><rect x="4" y="404" width="60" height="112" rx="6"/><text class="pt-isl" x="34" y="430">Açores</text><text class="pt-isl" x="34" y="476">Madeira</text></g>`}
     ${me ? `<circle class="pt-radius" cx="${me[0].toFixed(1)}" cy="${me[1].toFixed(1)}" r="${radius.toFixed(1)}"/>` : ''}
-    ${groups.map(g => `<g class="pt-dot${g.stores.length > 1 ? ' many' : ''}${sel === g ? ' on' : ''}" data-store="${esc(g.id)}" tabindex="0" role="button" aria-label="${esc(label(g))}"><circle cx="${g.xy[0].toFixed(1)}" cy="${g.xy[1].toFixed(1)}" r="${r(g.n).toFixed(1)}"/>${g.n > 1 ? `<text x="${g.xy[0].toFixed(1)}" y="${(g.xy[1] + 3.5 / k).toFixed(2)}" font-size="${(9 / k).toFixed(2)}">${g.n}</text>` : ''}</g>`).join('')}
+    ${groups.map(g => `<g class="pt-dot${g.stores.length > 1 ? ' many' : ''}${sel === g ? ' on' : ''}" data-store="${esc(g.id)}"${g.place ? ` data-place="${esc(g.place)}"` : ''} data-n="${g.n}" tabindex="0" role="button" aria-label="${esc(label(g))}"><circle cx="${g.xy[0].toFixed(1)}" cy="${g.xy[1].toFixed(1)}" r="${r(g.n).toFixed(1)}"/>${g.n > 1 ? `<text x="${g.xy[0].toFixed(1)}" y="${(g.xy[1] + 3.5 / k).toFixed(2)}" font-size="${(9 / k).toFixed(2)}">${g.n}</text>` : ''}</g>`).join('')}
     ${me ? `<circle class="pt-me" cx="${me[0].toFixed(1)}" cy="${me[1].toFixed(1)}" r="${(5 / k).toFixed(2)}"/>` : ''}
   </svg>`;
   const storeBlock = p => `<div class="pt-store"><h3>${esc(p.name)}${p.place && !normalize(p.name).includes(normalize(p.place)) ? ` <span>${esc(p.place)}</span>` : ''}</h3>${p.events.sort((a, b) => a.dateStart.localeCompare(b.dateStart)).map(e => `<button type="button" class="pt-ev" data-id="${esc(e.id)}"><b>${esc(formatDate(e.dateStart))}</b><span>${esc(mapEventLabel(e, p.name))}</span></button>`).join('')}</div>`;
@@ -1239,6 +1245,47 @@ function mapHtml(list) {
     : `<p class="pt-hint">${pts.length ? `${plural(pts.length, 'loja', 'lojas')} com torneios. Toca num ponto para ver os torneios.` : 'Nenhum torneio em Portugal com estes filtros.'}</p>`;
   return `<div class="pt-wrap">${svg}<div class="pt-side">${side}${without ? `<p class="pt-note">${plural(without, 'torneio', 'torneios')} fora do mapa (internacionais ou sem local).</p>` : ''}</div></div>`;
 }
+/* Pontos maiores (mínimo 8 px no ecrã) e nome da localidade ao lado: à direita, senão à esquerda, por baixo ou por cima;
+   se não couber sem tapar outro ponto ou nome, esse nome fica de fora (o ponto continua a poder tocar-se). Mede-se no ecrã, por isso refaz-se ao rodar o telemóvel. */
+function placeMapLabels() {
+  const svg = eventsEl.querySelector('.pt-map');
+  if (!svg || !svg.getScreenCTM) return;
+  const sc = svg.getScreenCTM()?.a, vb = svg.viewBox.baseVal;
+  if (!sc) return;
+  svg.querySelectorAll('.pt-label').forEach(t => t.remove());
+  const fs = 11 / sc, gap = 4 / sc, NS = 'http://www.w3.org/2000/svg';
+  const dots = [...svg.querySelectorAll('.pt-dot')].map(g => {
+    const c = g.querySelector('circle'), cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy');
+    if (!c.dataset.r0) c.dataset.r0 = c.getAttribute('r');
+    const r = Math.max(+c.dataset.r0 * 1.35, 8 / sc);
+    c.setAttribute('r', r.toFixed(2));
+    const num = g.querySelector('text');
+    if (num) { num.setAttribute('font-size', (12 / sc).toFixed(2)); num.setAttribute('y', (cy + 4 / sc).toFixed(2)); }
+    return { g, cx, cy, r, n: +g.dataset.n || 1, place: g.dataset.place || '' };
+  }).sort((a, b) => b.n - a.n);
+  const boxes = dots.map(d => [d.cx - d.r, d.cy - d.r, d.cx + d.r, d.cy + d.r]);
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  for (const d of dots) {
+    if (!d.place) continue;
+    const lab = document.createElementNS(NS, 'text');
+    lab.setAttribute('class', 'pt-label'); lab.setAttribute('font-size', fs.toFixed(2)); lab.setAttribute('style', `stroke-width:${(3 / sc).toFixed(2)}px`);
+    lab.textContent = d.place; d.g.appendChild(lab);
+    const w = lab.getComputedTextLength(), h = fs, x0 = d.cx + d.r + gap, x1 = d.cx - d.r - gap, yb = d.cy + d.r + gap, yt = d.cy - d.r - gap;
+    const opts = [
+      ['start', x0, d.cy + h * .35, [x0, d.cy - h * .6, x0 + w, d.cy + h * .5]],
+      ['end', x1, d.cy + h * .35, [x1 - w, d.cy - h * .6, x1, d.cy + h * .5]],
+      ['middle', d.cx, yb + h, [d.cx - w / 2, yb, d.cx + w / 2, yb + h * 1.1]],
+      ['middle', d.cx, yt, [d.cx - w / 2, yt - h, d.cx + w / 2, yt]],
+    ];
+    const ok = opts.find(o => !boxes.some(x => hit(x, o[3])) && o[3][0] > vb.x && o[3][2] < vb.x + vb.width);
+    if (!ok) { lab.remove(); continue; }
+    lab.style.textAnchor = ok[0]; lab.setAttribute('x', ok[1].toFixed(2)); lab.setAttribute('y', ok[2].toFixed(2));
+    boxes.push(ok[3]);
+  }
+}
+let mapResizeTimer;
+addEventListener('resize', () => { if (!mapMode) return; clearTimeout(mapResizeTimer); mapResizeTimer = setTimeout(placeMapLabels, 150); });
+
 eventsEl.addEventListener('click', ev => {
   const dot = ev.target.closest('.pt-dot');
   if (dot) { mapSel = mapSel === dot.dataset.store ? null : dot.dataset.store; renderEvents(); if (mapSel) showMapSide(); }

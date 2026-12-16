@@ -1541,3 +1541,16 @@ test('2. vista só de RCQ: faixa da round no topo; com uma round os cartões nã
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('13. detalhe: o botão principal diz «Inscrever» ou «Ver anúncio» conforme a ligação; calendário com nome no computador', { skip }, async () => {
+  const page = await open({ width: 1280 });
+  const labels = await page.eval(`['https://www.instagram.com/p/x', 'https://m.facebook.com/x', 'https://topdeck.gg/e/1', 'https://unityleague.gg/x', 'https://loja.exemplo.pt/x', 'não é uma ligação'].map(linkLabel)`);
+  assert.deepEqual(labels, ['Ver anúncio', 'Ver anúncio', 'Inscrever', 'Inscrever', 'Inscrição / anúncio', 'Inscrição / anúncio']);
+  const shown = await page.eval(`(() => { const e = events.find(x => !isInfo(x) && safeUrl(x.ligacao)); if (!e) return null; openDetails(e.id); return [document.querySelector('#dialog-actions .primary').textContent, linkLabel(e.ligacao), getComputedStyle(document.querySelector('#cal-toggle .dialog-share-text')).display]; })()`);
+  if (shown) { assert.equal(shown[0], shown[1] + ' ↗'); assert.notEqual(shown[2], 'none'); }
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  const m = await open({ width: 390 });
+  assert.equal(await m.eval(`(() => { const e = events.find(x => !isInfo(x)); openDetails(e.id); return getComputedStyle(document.querySelector('#cal-toggle .dialog-share-text')).display; })()`), 'none');
+  await m.close();
+});

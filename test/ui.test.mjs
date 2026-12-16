@@ -1324,8 +1324,13 @@ test('22c. perto de mim: pede a localização, filtra por distância, mostra os 
   // Sem autorização: mensagem curta e nada muda.
   await page.eval(`Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (ok, ko) => ko({ code: 1 }) } })`);
   await page.eval(`document.querySelector('#near .near-on').click()`);
-  assert.equal(await page.eval(`document.querySelector('#near .near-msg').textContent`), 'Sem autorização para usar a localização.');
+  assert.equal(await page.eval(`document.querySelector('#near .near-msg').textContent`), 'Não deu para saber onde estás. Escolhe o teu distrito:');
   assert.equal(await page.eval(`document.querySelectorAll('.event-row').length`), before);
+  // Alternativa: escolher o distrito funciona como a localização e o filtro diz «de Lisboa».
+  assert.equal(await page.eval(`document.querySelector('#near .near-district').hidden`), false);
+  await page.eval(`(() => { const d = document.querySelector('#near .near-district'); d.value = 'Lisboa'; d.dispatchEvent(new Event('change')); })()`);
+  assert.ok(await page.eval(`document.querySelectorAll('.near-km').length > 0 && !document.querySelector('#near .near-set').hidden`), 'filtra por distância a partir do distrito');
+  assert.equal(await page.eval(`document.querySelector('#near .near-district').hidden`), true);
   assert.deepEqual(page.errors, []);
   await page.close();
 });

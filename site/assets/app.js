@@ -249,8 +249,10 @@ const sel = { format: new Set(), place: new Set(), circuit: new Set() };
 
 /* ---------- Perto de mim: distância à loja (coordenadas aproximadas da ficha das lojas) ----------
    A localização fica só neste browser: não vai para o endereço, para o servidor nem para lado nenhum. */
-let near = null; // { lat, lon, km }
+let near = null; // { lat, lon, km, label? } (label só quando a pessoa escolhe um distrito)
 const NEAR_KM = [25, 50, 100, 200];
+const NEAR_TIMEOUT = 10000; // ms; passado este tempo oferece-se a escolha do distrito
+const NEAR_DISTRICTS = ['Aveiro', 'Beja', 'Braga', 'Bragança', 'Castelo Branco', 'Coimbra', 'Évora', 'Faro', 'Funchal', 'Guarda', 'Leiria', 'Lisboa', 'Ponta Delgada', 'Portalegre', 'Porto', 'Santarém', 'Setúbal', 'Viana do Castelo', 'Vila Real', 'Viseu'];
 function coordsOf(e) {
   if (e.scope !== 'portugal') return null;
   return storeInfo(e)?.coords || PLACE_COORDS.get(normalize(e.localidade || '')) || null;
@@ -648,7 +650,7 @@ function activeChips() {
   }
   const q = $('#search').value.trim();
   if (q) chips.push({ label: `«${q}»`, search: true });
-  if (near) chips.push({ label: `Até ${near.km} km de ti`, near: true });
+  if (near) chips.push({ label: `Até ${near.km} km de ${near.label || 'ti'}`, near: true });
   return chips;
 }
 function renderEvents() {
@@ -1222,21 +1224,34 @@ function renderNear() {
   if (near) nearBox.querySelector('select').value = String(near.km);
 }
 nearBox?.querySelector('.near-on').addEventListener('click', ev => {
-  const btn = ev.currentTarget, msg = nearBox.querySelector('.near-msg');
-  if (!navigator.geolocation) { msg.textContent = 'Este browser não dá a localização.'; return; }
+  const btn = ev.currentTarget, msg = nearBox.querySelector('.near-msg'), pick = nearBox.querySelector('.near-district');
+  pick.hidden = true;
+  const fail = () => { // sem localização (recusou, falhou ou demorou): alternativa sem GPS
+    btn.disabled = false; msg.textContent = 'Não deu para saber onde estás. Escolhe o teu distrito:';
+    if (pick.options.length < 2) for (const d of NEAR_DISTRICTS) pick.add(new Option(d, d));
+    pick.value = ''; pick.hidden = false;
+  };
+  if (!navigator.geolocation) { fail(); return; }
   btn.disabled = true; msg.textContent = 'A obter a localização…';
-  navigator.geolocation.getCurrentPosition(pos => {
+  let done = false;
+  const finish = fn => { if (done) return; done = true; clearTimeout(timer); fn(); };
+  const timer = setTimeout(() => finish(fail), NEAR_TIMEOUT);
+  navigator.geolocation.getCurrentPosition(pos => finish(() => {
     btn.disabled = false; msg.textContent = '';
     near = { lat: pos.coords.latitude, lon: pos.coords.longitude, km: 50 };
     renderEvents();
-  }, err => {
-    btn.disabled = false;
-    msg.textContent = err && err.code === 1 ? 'Sem autorização para usar a localização.' : 'Não foi possível obter a localização.';
-  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+  }), () => finish(fail), { enableHighAccuracy: false, timeout: NEAR_TIMEOUT, maximumAge: 600000 });
+});
+nearBox?.querySelector('.near-district').addEventListener('change', ev => {
+  const c = PLACE_COORDS.get(normalize(ev.target.value));
+  if (!c) return;
+  nearBox.querySelector('.near-msg').textContent = ''; ev.target.hidden = true;
+  near = { lat: c[0], lon: c[1], km: 50, label: ev.target.value };
+  renderEvents();
 });
 nearBox?.querySelector('select').addEventListener('change', ev => { if (near) { near.km = +ev.target.value; renderEvents(); } });
 document.querySelector('#new-banner .nb-btn')?.addEventListener('click', () => { soNovos = !soNovos; renderEvents(); });
-nearBox?.querySelector('.near-off').addEventListener('click', () => { near = null; renderEvents(); nearBox.querySelector('.near-on').focus(); });
+nearBox?.querySelector('.near-off').addEventListener('click', () => { near = null; nearBox.querySelector('.near-msg').textContent = ''; renderEvents(); nearBox.querySelector('.near-on').focus(); });
 document.getElementById('share-filters').addEventListener('click', async ev => {
   const btn = ev.currentTarget, msg = await shareLink(location.origin + location.pathname + '?' + currentParams().toString(), 'Torneios MTG Portugal');
   if (msg) { btn.textContent = msg; setTimeout(() => { btn.textContent = 'Partilhar filtros'; }, 2000); }

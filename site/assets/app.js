@@ -590,12 +590,24 @@ function infoHtml(e) {
 const DAYED_TYPES = new Set(['spotlight', 'regional championship', 'pro tour', 'world championship']);
 const isDayed = e => e.dateStart !== e.dateEnd && DAYED_TYPES.has(e.typeKey);
 const addDaysTo = (date, n) => { const d = asDate(date); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-/** DIAS: «Dia 2: texto» (uma linha por dia) → { 2: 'texto' }. */
+/** DIAS: «Dia 2: texto» e, por baixo, linhas «- 10h Torneio - 50 €» → { 2: { head: 'texto', items: [...] } }. */
 function diasMap(e) {
   const m = {};
-  for (const l of e.dias || []) { const x = /^\s*dia\s*(\d+)\s*[:\-–]\s*(.+)$/i.exec(l); if (x) m[+x[1]] = x[2].trim(); }
+  let cur = null;
+  for (const l of e.dias || []) {
+    const x = /^\s*dia\s*(\d+)\s*[:\-–]\s*(.*)$/i.exec(l);
+    if (x) { cur = m[+x[1]] = { head: x[2].trim(), items: [] }; continue; }
+    const b = /^-\s+(.+)$/.exec(l.trim());
+    if (cur && b) cur.items.push(b[1].trim());
+  }
   return m;
 }
+// «10h30 Pauper - 20 €» → hora | nome | preço (o que não tiver hora nem preço aparece só como texto).
+function diaItemHtml(t) {
+  const m = /^(\d{1,2}(?:h\d{2}|:\d{2}|h))\s+(.+?)(?:\s+[-–]\s+(\d[\d.,]*\s?€))?$/.exec(t);
+  return m ? `<li class="di"><span class="di-t">${esc(m[1].replace(/^(\d{1,2})h$/, (_, h) => h + 'h00'))}</span><span class="di-n">${esc(m[2].replace(/\s+[-–]\s+/g, ' · '))}</span>${m[3] ? `<span class="di-p">${esc(m[3])}</span>` : ''}</li>` : `<li class="di"><span class="di-n di-wide">${esc(t.replace(/\s+[-–]\s+/g, ' · '))}</span></li>`;
+}
+const diaHtml = d => `${d.head ? `<p>${esc(d.head)}</p>` : ''}${d.items.length ? `<ul class="di-list">${d.items.map(diaItemHtml).join('')}</ul>` : ''}`;
 /** Dia seguinte de um evento com vários dias: linha discreta que abre o mesmo evento (não é outro torneio). */
 function contHtml(e, date) {
   const label = `Dia ${daysBetween(e.dateStart, date) + 1} de ${spanDays(e)}`;
@@ -1177,7 +1189,7 @@ function openDetails(id, day = 0) {
   document.getElementById('dialog-body').innerHTML =
     `<div class="dialog-top has-btns"><div><div class="dialog-meta">${esc(when)}</div><h2 id="modal-title">${esc(name)}</h2>${sub.map(s => `<div class="dialog-location">${esc(s)}</div>`).join('')}</div><div class="dialog-top-btns"><div class="cal-pop"><button type="button" class="dialog-share" id="cal-toggle" aria-expanded="false" aria-controls="cal-menu" aria-label="Adicionar ao calendário" title="Adicionar ao calendário">${ICONS.cal}<span class="dialog-share-text">Calendário</span></button><div class="cal-menu" id="cal-menu" hidden><span class="cal-menu-title">Adicionar ao calendário</span><a href="${esc(googleCalendarUrl(e))}" target="_blank" rel="noopener">Google Calendar</a><a href="#" class="ics-link" data-name="${esc(icsName)}">Apple / Outlook</a></div></div><button type="button" class="dialog-share" id="share-event" aria-label="Partilhar torneio" title="Partilhar torneio">${ICONS.share}<span class="share-msg" aria-live="polite"></span></button><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar detalhes"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>`
     + `<div class="dialog-tabs">${tabs.join('')}</div>`
-    + (dayNo ? `<div class="day-tabs" role="group" aria-label="Dias do evento">${Array.from({ length: nDays }, (_, i) => { const d = addDaysTo(e.dateStart, i); return `<button type="button" class="day-tab${i + 1 === dayNo ? ' on' : ''}" data-daytab="${i + 1}" aria-pressed="${i + 1 === dayNo}">${shortWeek[asDate(d).getDay()]} ${asDate(d).getDate()}</button>`; }).join('')}</div>` + (diasMap(e)[dayNo] ? `<div class="day-today"><b>Neste dia</b>${esc(diasMap(e)[dayNo])}</div>` : '') : '')
+    + (dayNo ? `<div class="day-tabs" role="group" aria-label="Dias do evento">${Array.from({ length: nDays }, (_, i) => { const d = addDaysTo(e.dateStart, i); return `<button type="button" class="day-tab${i + 1 === dayNo ? ' on' : ''}" data-daytab="${i + 1}" aria-pressed="${i + 1 === dayNo}">${shortWeek[asDate(d).getDay()]} ${asDate(d).getDate()}</button>`; }).join('')}</div>` + (diasMap(e)[dayNo] && (diasMap(e)[dayNo].head || diasMap(e)[dayNo].items.length) ? `<div class="day-today"><b>Neste dia</b>${diaHtml(diasMap(e)[dayNo])}</div>` : '') : '')
     + (leagueSlug(e) && !isInfo(e) ? `<div class="dialog-qualifica"><a href="#liga-${esc(leagueSlug(e))}" class="qualify-link">Ver a liga ›</a></div>` : '')
     + (qualifiesFor(e) ? `<div class="dialog-qualifica">Qualifica para <b>${esc(qualifiesFor(e))}</b> <a href="#qualificar" class="qualify-link">Como funciona?</a></div>` : '')
     + (facts.length ? `<dl class="facts">${facts.join('')}</dl>` : '')

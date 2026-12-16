@@ -151,7 +151,7 @@ BEGIN:VEVENT
 DTSTART;VALUE=DATE:20270305
 DTEND;VALUE=DATE:20270308
 UID:ex10@google.com
-DESCRIPTION:TIPO: Regional Championship\nFORMATO: Modern\n\nDIAS:\nDia 1: Abertura do recinto às 09:00\nDia 2: Main Event\, rondas 1 a 8
+DESCRIPTION:TIPO: Regional Championship\nFORMATO: Modern\n\nDIAS:\nDia 1: Abertura do recinto às 09:00\nDia 2: Main Event\, rondas 1 a 8\n- 10h Gauntlet - Sealed - 70 €\n- 12h Pauper - 20 €
 LOCATION:Cidade Exemplo
 STATUS:CONFIRMED
 CLASS:PUBLIC

@@ -611,6 +611,13 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .day-tab{border:1px solid var(--line);background:transparent;color:var(--secondary);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;min-height:36px}
 .day-tab.on{background:var(--accent-faint);color:var(--accent);border-color:var(--accent)}
 .day-today{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--accent-faint);font-size:14px;line-height:1.55}
+.day-today p{margin:0}
+.di-list{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.di{display:grid;grid-template-columns:3.6em 1fr auto;gap:0 12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
+.di:last-child{border-bottom:0;padding-bottom:0}
+.di-t{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.di-n{min-width:0}.di-wide{grid-column:1/-1}
+.di-p{color:var(--secondary);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .day-today b{display:block;color:var(--accent);font-weight:700;font-size:13px;margin-bottom:2px}
 
 .near-district[hidden]{display:none}

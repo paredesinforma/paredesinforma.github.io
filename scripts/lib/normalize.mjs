@@ -356,7 +356,8 @@ export function normalizeEvent(raw) {
     vagas,
     ligacao,
     premios,
-    dias: list('dias'),
+    // DIAS: «Dia N: texto» e, por baixo, linhas de lista («- 10h Torneio - 50 €»); a lista é mantida como «- ».
+    dias: (fields.dias || []).map(l => l.trim()).filter(Boolean).map(l => (/^[-•*]\s*\S/.test(l) ? '- ' + l.replace(/^[-•*]\s*/, '') : l)),
     premiosDosDetalhes: !premiosCampo.length && premios.length > 0,
     notas: list('notas').concat(loose),
     detalhesOriginais: detalhes,

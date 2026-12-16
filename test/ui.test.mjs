@@ -1588,3 +1588,49 @@ test('14. detalhe no telemóvel: folha encostada ao fundo com as acções fixas;
   assert.ok(await d.eval(`document.getElementById('detail-dialog').getBoundingClientRect().width <= 640`));
   await d.close();
 });
+
+test('11a. filtros no telemóvel: folha no fundo com as opções como botões, «Ver N torneios» e fecho por Esc, película ou botão', { skip }, async () => {
+  const page = await open({ width: 390, height: 844 });
+  const geo = () => page.eval(`(() => { const c = document.getElementById('filters-controls'), r = c.getBoundingClientRect(); return { shown: getComputedStyle(c).display !== 'none', w: Math.round(r.width), bottom: Math.round(innerHeight - r.bottom), open: document.querySelector('.toolbar').classList.contains('filters-open') }; })()`);
+  assert.equal((await geo()).shown, false, 'fechada por defeito');
+  await page.eval(`document.getElementById('filters-toggle').click()`);
+  const g = await geo();
+  assert.ok(g.shown && g.w === 390 && g.bottom <= 1, `folha encostada ao fundo: ${JSON.stringify(g)}`);
+  assert.equal(await page.eval(`document.getElementById('filters-controls').getAttribute('role')`), 'dialog');
+  // Opções como botões redondos, sem os botões das listas antigas; o botão de baixo diz quantos torneios há.
+  const look = await page.eval(`({ btn: getComputedStyle(document.querySelector('.ms-btn')).display, radius: parseFloat(getComputedStyle(document.querySelector('.ms-opt')).borderTopLeftRadius), heads: ['format','place','circuit'].map(k => getComputedStyle(document.querySelector('.ms[data-key=' + k + ']'), '::before').content), ok: document.getElementById('sheet-ok').textContent })`);
+  assert.equal(look.btn, 'none'); assert.ok(look.radius >= 20); assert.deepEqual(look.heads, ['"Formato"', '"Onde"', '"Tipo"']);
+  const total = +look.ok.match(/\d+/)[0];
+  assert.ok(total > 0, look.ok);
+  // Escolher um formato actualiza a lista e o número do botão de baixo, sem fechar a folha.
+  await page.eval(`[...document.querySelectorAll('.ms[data-key=format] .ms-opt')].find(o => !o.classList.contains('zero')).querySelector('input').click()`);
+  const after = +(await page.eval(`document.getElementById('sheet-ok').textContent`)).match(/\d+/)[0];
+  assert.ok(after > 0 && after < total, `${after} < ${total}`);
+  assert.equal((await geo()).open, true);
+  assert.equal(await page.eval(`document.getElementById('filters-badge').textContent`), '1');
+  // «Limpar» na folha tira todos os filtros.
+  await page.eval(`document.getElementById('sheet-clear').click()`);
+  assert.equal(+(await page.eval(`document.getElementById('sheet-ok').textContent`)).match(/\d+/)[0], total);
+  // Sub-opções (rounds do RCQ) só aparecem depois de escolher o RCQ.
+  const sub = () => page.eval(`[...document.querySelectorAll('.ms[data-key=circuit] .ms-opt.child')].map(o => getComputedStyle(o).display)`);
+  const hidden = await sub();
+  if (hidden.length) {
+    assert.ok(hidden.every(d => d === 'none'), 'rounds escondidas');
+    await page.eval(`document.querySelector('.ms[data-key=circuit] .ms-opt.parent input').click()`);
+    assert.ok((await sub()).every(d => d !== 'none'), 'rounds visíveis com o RCQ escolhido');
+    await page.eval(`document.getElementById('sheet-clear').click()`);
+  }
+  // Fechar: botão de baixo, Esc e tocar na película.
+  await page.eval(`document.getElementById('sheet-ok').click()`);
+  assert.equal((await geo()).open, false);
+  await page.eval(`document.getElementById('filters-toggle').click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  assert.equal((await geo()).open, false, 'Esc fecha');
+  await page.eval(`document.getElementById('filters-toggle').click(); document.querySelector('.toolbar').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+  assert.equal((await geo()).open, false, 'película fecha');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  // Computador: sem folha, continuam as três listas em linha.
+  const d = await open({ width: 1280 });
+  assert.equal(await d.eval(`getComputedStyle(document.querySelector('.sheet-head')).display + getComputedStyle(document.querySelector('.sheet-foot')).display + getComputedStyle(document.querySelector('.ms-btn')).display`), 'nonenoneflex');
+  await d.close();
+});

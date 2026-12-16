@@ -309,11 +309,11 @@ function buildFilters() {
 const facetPool = (skip, q) => events.filter(e => matches(e, q, skip));
 const nodeState = (key, n) => { const c = n.values.filter(v => sel[key].has(v)).length; return c === 0 ? 'off' : c === n.values.length ? 'on' : 'some'; };
 
-function optionHtml(key, n, counts, child) {
+function optionHtml(key, n, counts, child, collapsed) {
   const count = n.values.reduce((s, v) => s + (counts.get(v) || 0), 0);
   const st = nodeState(key, n);
   const id = `${key}-opt-${n.id || n.values[0]}`.replace(/[^\w-]/g, '_');
-  return `<label class="ms-opt${child ? ' child' : ''}${n.children ? ' parent' : ''}${count ? '' : ' zero'}" for="${id}">`
+  return `<label class="ms-opt${child ? ' child' : ''}${collapsed ? ' collapsed' : ''}${n.children ? ' parent' : ''}${count ? '' : ' zero'}" for="${id}">`
     + `<input type="checkbox" id="${id}" data-values="${esc(JSON.stringify(n.values))}"${st === 'on' ? ' checked' : ''}${st === 'some' ? ' data-some="1"' : ''}>`
     + `<span class="ms-text"${n.hint ? ` data-hint="${esc(n.hint)}"` : ''}>${n.flag ? `<span class="flag" aria-hidden="true">${n.flag}</span>` : ''}${esc(n.label)}</span><span class="ms-count">${count}</span></label>`;
 }
@@ -324,7 +324,7 @@ function renderPanel(key) {
   const counts = new Map();
   for (const e of facetPool(key, q)) { if (key !== 'circuit' && isInfo(e)) continue; /* os números contam torneios, como o contador */ const t = TOKEN[key](e); counts.set(t, (counts.get(t) || 0) + 1); }
   root.querySelector('.ms-list').innerHTML = trees[key].map(n => n.children
-    ? optionHtml(key, n, counts, false) + n.children.map(c => optionHtml(key, c, counts, true)).join('')
+    ? optionHtml(key, n, counts, false) + n.children.map(c => optionHtml(key, c, counts, true, nodeState(key, n) === 'off')).join('')
     : optionHtml(key, n, counts, false)).join('');
   root.querySelectorAll('input[data-some]').forEach(i => { i.indeterminate = true; });
   // Texto do botão: o nome escolhido (um grupo completo conta como um só nome) ou «nome +N».
@@ -354,14 +354,20 @@ function updateFiltersBadge() {
   badge.textContent = n ? String(n) : '';
   badge.hidden = !n;
 }
-document.getElementById('filters-toggle').addEventListener('click', ev => {
-  const bar = document.querySelector('.toolbar');
-  const open = !bar.classList.contains('filters-open');
-  bar.classList.toggle('filters-open', open);
-  ev.currentTarget.setAttribute('aria-expanded', String(open));
-  // O botão está no cabeçalho fixo: se a pessoa já desceu na lista, leva-a até aos filtros.
-  if (open && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
+// Telemóvel: «Filtros» abre uma folha encostada ao fundo com as três listas; «Ver N torneios» fecha-a.
+const filtersBar = document.querySelector('.toolbar'), filtersToggle = document.getElementById('filters-toggle'), filtersSheet = document.getElementById('filters-controls');
+function setFiltersOpen(open, focus = true) {
+  filtersBar.classList.toggle('filters-open', open);
+  filtersToggle.setAttribute('aria-expanded', String(open));
+  if (open) { filtersSheet.setAttribute('role', 'dialog'); filtersSheet.setAttribute('aria-label', 'Filtros'); filtersSheet.tabIndex = -1; if (focus) filtersSheet.focus({ preventScroll: true }); }
+  else { filtersSheet.removeAttribute('role'); filtersSheet.removeAttribute('aria-label'); filtersSheet.removeAttribute('tabindex'); if (focus) filtersToggle.focus({ preventScroll: true }); }
+}
+filtersToggle.addEventListener('click', () => setFiltersOpen(!filtersBar.classList.contains('filters-open')));
+document.getElementById('sheet-ok').addEventListener('click', () => setFiltersOpen(false));
+document.getElementById('sheet-clear').addEventListener('click', () => { for (const k of Object.keys(sel)) sel[k].clear(); renderEvents(); });
+// Tocar fora da folha (na película por trás) fecha-a; o Esc também.
+filtersBar.addEventListener('click', ev => { if (ev.target === filtersBar && filtersBar.classList.contains('filters-open')) setFiltersOpen(false); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && filtersBar.classList.contains('filters-open') && matchMedia('(max-width:760px)').matches) { ev.preventDefault(); setFiltersOpen(false); } });
 
 let openMs = null;
 function closePanel(focusButton) {
@@ -697,6 +703,8 @@ function renderEvents() {
   renderNewBanner();
   // «actualizado há X» ao lado do contador: é o que diz que a agenda está em dia.
   $('#count').textContent = countText(filtered);
+  const nTorneios = filtered.filter(e => !isInfo(e)).length;
+  $('#sheet-ok').textContent = nTorneios ? `Ver ${plural(nTorneios, 'torneio', 'torneios')}` : 'Fechar';
   const ago = document.getElementById('updated-ago');
   if (generatedAt) { ago.textContent = `· actualizado ${agoText(generatedAt)}`; ago.title = `Última actualização: ${generatedStamp}`; }
   renderQuick();

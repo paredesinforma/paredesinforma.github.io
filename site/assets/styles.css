@@ -635,3 +635,35 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
   .dialog-body{max-height:none;flex:1 1 auto;min-height:0}
   .dialog-actions{flex:none;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 }
+/* Telemóvel: os filtros abrem numa folha encostada ao fundo, com as opções como botões e «Ver N torneios» fixo em baixo. */
+.sheet-head,.sheet-foot{display:none}
+@media(max-width:760px){
+  .toolbar.filters-open::before{content:"";position:fixed;inset:0;z-index:90;background:rgba(5,10,18,.55)}
+  body:has(.toolbar.filters-open){overflow:hidden}
+  .toolbar.filters-open .controls{position:fixed;left:0;right:0;bottom:0;z-index:91;display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border-top:1px solid var(--strong-line);border-radius:16px 16px 0 0;outline:none}
+  .toolbar.filters-open .sheet-head{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;padding:18px 18px 8px;background:var(--surface);border-radius:16px 16px 0 0}
+  .sheet-head::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--strong-line)}
+  .sheet-head b{font-size:18px}
+  .sheet-clear{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:8px 0 8px 12px;cursor:pointer}
+  .toolbar.filters-open .sheet-foot{display:block;position:sticky;bottom:0;z-index:2;padding:12px 18px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--paper)}
+  .sheet-ok{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--green);color:white;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+  html[data-theme=dark] .sheet-ok{color:#081b11}
+  .toolbar.filters-open .ms{padding:8px 18px 6px}
+  .toolbar.filters-open .ms::before{display:block;margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--secondary)}
+  .ms[data-key=format]::before{content:"Formato"}.ms[data-key=place]::before{content:"Onde"}.ms[data-key=circuit]::before{content:"Tipo"}
+  .toolbar.filters-open .ms .ms-btn,.toolbar.filters-open .ms .ms-foot{display:none}
+  .toolbar.filters-open .ms .ms-panel,.toolbar.filters-open .ms .ms-panel[hidden]{display:block;position:static;min-width:0;max-width:none;transform:none;border:0;border-radius:0;box-shadow:none;background:none;overflow:visible}
+  .toolbar.filters-open .ms .ms-list{display:flex;flex-wrap:wrap;gap:8px;max-height:none!important;overflow:visible;padding:0;background:none}
+  .toolbar.filters-open .ms-opt{position:relative;gap:6px;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:14px;font-weight:600}
+  .toolbar.filters-open .ms-opt:hover{background:var(--paper)}
+  .toolbar.filters-open .ms-opt.parent{margin:0;font-weight:600}
+  .toolbar.filters-open .ms-opt.child{padding-left:14px}
+  .toolbar.filters-open .ms-opt.collapsed{display:none}
+  .toolbar.filters-open .ms-opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .toolbar.filters-open .ms-text{flex:none}
+  .toolbar.filters-open .ms-text[data-hint]::after{display:none}
+  .toolbar.filters-open .ms-count{color:inherit;opacity:.65;font-size:12px}
+  .toolbar.filters-open .ms-opt:has(input:checked){background:var(--text);border-color:var(--text);color:var(--paper)}
+  .toolbar.filters-open .ms-opt:has(input[data-some]){border-color:var(--text);border-width:2px;padding:7px 13px}
+  .toolbar.filters-open .ms-opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+}

@@ -1189,7 +1189,9 @@ function openDetails(id, day = 0) {
   const fact = (label, value, muted) => facts.push(`<div class="fact"><dt>${esc(label)}</dt><dd${muted ? ' class="muted"' : ''}>${esc(value)}</dd></div>`);
   // Quem pode jogar, pelo tipo de evento (regras gerais da Wizards; o que for específico de um evento fica no programa por dia).
   const ACCESS = { spotlight: 'Aberto a todos', 'regional championship': 'Só por qualificação', 'pro tour': 'Só por qualificação', 'world championship': 'Só por qualificação' };
-  if (e.scope === 'internacional' && ACCESS[e.typeKey]) fact('Quem joga', ACCESS[e.typeKey]);
+  // Nos RC há sempre Last Chance Qualifiers à sexta (abertos a todos, no formato do RC): diz-se ao lado de «Só por qualificação».
+  const lcq = e.typeKey === 'regional championship';
+  if (e.scope === 'internacional' && ACCESS[e.typeKey]) fact('Quem joga', ACCESS[e.typeKey] + (lcq ? ' · LCQ na sexta' : ''));
   if (e.scope === 'portugal' && !isInfo(e)) fact('Inscrição', e.preco != null ? (e.preco === 0 ? 'Grátis' : euro(e.preco)) : (e.precoTexto || 'A confirmar'), e.preco == null && !e.precoTexto);
   if (e.checkin) fact('Check-in', e.checkin);
   if (e.scope === 'portugal' && !isInfo(e)) fact('Juiz', e.juiz || 'A confirmar', !e.juiz);

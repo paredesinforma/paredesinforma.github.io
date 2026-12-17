@@ -504,7 +504,8 @@ const qualifiesFor = e => (e.typeKey === 'rcq' && e.ronda && rcOf(e.epoca, e.ron
 
 // Hora e preço na lista (decisão de 24/11): as horas variam entre lojas. Hora = início no calendário (check-in).
 function whenPrice(e) {
-  const time = e.dateStart === e.dateEnd && !e.allDay && e.timeStart ? e.timeStart : '';
+  // Com check-in no Calendar, a hora de início é a do check-in: diz-se, para não parecer a 1.ª ronda.
+  const time = e.dateStart === e.dateEnd && !e.allDay && e.timeStart ? (e.checkin ? 'Check-in ' : '') + e.timeStart : '';
   const price = e.scope === 'portugal' ? (e.preco != null ? (e.preco === 0 ? 'Grátis' : euro(e.preco)) : (e.precoTexto ? '' : 'preço a confirmar')) : '';
   return [time, price].filter(Boolean).join(' · ');
 }

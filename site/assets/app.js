@@ -515,12 +515,13 @@ function rowHtml(e, { inStore = false, day = 0 } = {}) {
   // Três colunas: tipo, onde (loja/evento + local) e formato, com a hora e o preço por baixo do formato.
   // Na página da loja, o título é o formato (o tipo já está na etiqueta) e não se repete o nome nem a localidade da loja.
   const place = inStore ? '' : placeLine(e);
-  const fmt = formatText(e);
+  let fmt = formatText(e);
   const wp = whenPrice(e);
   const multi = e.dateStart !== e.dateEnd;
   const n = spanDays(e);
   const dayed = isDayed(e);
   const dayNo = dayed ? (day || 1) : 0;
+  if (dayed) fmt = dayFormat(e, dayNo) || fmt;
   const range = dayed ? `<span class="range-pill">Dia ${dayNo} de ${n}</span>` : multi ? `<span class="range-pill">${esc(rangeLabel(e, true))} · ${n} dias</span>` : '';
   const dist = !inStore && distanceKm(e);
   const placeHtml = (e.evento && !inStore ? `<span class="evento-of">${esc(e.evento)}</span>${place ? ' · ' : ''}` : '') + (place ? esc(place) + flagHtml(e) : '')
@@ -593,6 +594,16 @@ function infoHtml(e) {
 const DAYED_TYPES = new Set(['spotlight', 'regional championship', 'pro tour', 'world championship']);
 const isDayed = e => e.dateStart !== e.dateEnd && DAYED_TYPES.has(e.typeKey);
 const addDaysTo = (date, n) => { const d = asDate(date); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+/** Formato de um dia de evento grande, pelo programa: o formato do Main Event desse dia («09h00 Main Event: Draft»), ou «Side events» se o dia for só side events. Sem isso, null (fica o formato do evento). */
+function dayFormat(e, dayNo) {
+  const d = diasMap(e)[dayNo];
+  if (!d) return null;
+  for (const t of d.items) {
+    const m = /^\d{1,2}(?:h\d{2}|:\d{2}|h)\s+Main Event\s*[:\-–]\s*(Sealed|Booster Draft|Draft|Standard|Modern|Pioneer|Legacy|Limited)\b/i.exec(t);
+    if (m) return m[1];
+  }
+  return /s[oó]\s+side events/i.test(d.head) ? 'Side events' : null;
+}
 /** DIAS: «Dia 2: texto» e, por baixo, linhas «- 10h Torneio - 50 €» → { 2: { head: 'texto', items: [...] } }. */
 function diasMap(e) {
   const m = {};
@@ -1166,10 +1177,11 @@ function openDetails(id, day = 0) {
   // Só a hora de início (a hora de fim é apenas um slot no calendário); com check-in, a hora já está nos factos.
   const time = e.dateStart === e.dateEnd && !e.allDay && e.timeStart && !e.checkin ? e.timeStart : '';
   const when = [dateMeta, time].filter(Boolean).join(' · ');
+  const dayFmt = dayNo ? dayFormat(e, dayNo) : null;
   const tabs = [
     `<span class="dialog-tab dialog-type ${typeClass(e)}">${esc([typeName(e.tipo), e.fase, roundText(e)].filter(Boolean).join(' · '))}</span>`,
     ...(dayNo ? [`<span class="dialog-tab">Dia ${dayNo} de ${nDays}</span>`] : []),
-    ...(isInfo(e) ? [] : [`<span class="dialog-tab${e.formato ? '' : ' muted'}">${esc(e.formato ? `${e.formato}${e.set ? ' · ' + e.set : ''}` : 'Formato a confirmar')}</span>`]),
+    ...(isInfo(e) ? [] : [`<span class="dialog-tab${e.formato || dayFmt ? '' : ' muted'}">${esc(dayFmt || (e.formato ? `${e.formato}${e.set ? ' · ' + e.set : ''}` : 'Formato a confirmar'))}</span>`]),
   ];
 
   // Factos curtos em grelha compacta (sem repetir o que já está no cabeçalho).

@@ -607,7 +607,7 @@ function diaItemHtml(t) {
   const m = /^(\d{1,2}(?:h\d{2}|:\d{2}|h))\s+(.+?)(?:\s+[-–]\s+(\d[\d.,]*\s?€))?$/.exec(t);
   return m ? `<li class="di"><span class="di-t">${esc(m[1].replace(/^(\d{1,2})h$/, (_, h) => h + 'h00'))}</span><span class="di-n">${esc(m[2].replace(/\s+[-–]\s+/g, ' · '))}</span>${m[3] ? `<span class="di-p">${esc(m[3])}</span>` : ''}</li>` : `<li class="di"><span class="di-n di-wide">${esc(t.replace(/\s+[-–]\s+/g, ' · '))}</span></li>`;
 }
-const diaHtml = d => `${d.head ? `<p>${esc(d.head)}</p>` : ''}${d.items.length ? `<ul class="di-list">${d.items.map(diaItemHtml).join('')}</ul>` : ''}`;
+const diaHtml = (d, local) => `${d.head ? `<p>${esc(d.head)}</p>` : ''}${d.items.length ? `<ul class="di-list">${d.items.map(diaItemHtml).join('')}</ul>${local && d.items.some(t => /^\d{1,2}(?:h|:)/.test(t)) ? `<p class="di-tz">Horas locais do recinto</p>` : ''}` : ''}`;
 /** Dia seguinte de um evento com vários dias: linha discreta que abre o mesmo evento (não é outro torneio). */
 function contHtml(e, date) {
   const label = `Dia ${daysBetween(e.dateStart, date) + 1} de ${spanDays(e)}`;
@@ -723,6 +723,9 @@ function activeChips() {
 function renderEvents() {
   const q = normalize($('#search').value.trim());
   const filtered = events.filter(e => matches(e, q) && (!soNovos || isNew(e)));
+  // Só internacionais (ou sem lojas em Portugal): o mapa seria um mapa de Portugal vazio, por isso o botão esconde-se.
+  const noPt = filtered.length > 0 && !filtered.some(e => !isInfo(e) && e.scope !== 'internacional');
+  if (noPt && mapMode) { mapMode = false; mapSel = null; }
   renderNewBanner();
   // «atualizado há X» ao lado do contador: é o que diz que a agenda está em dia.
   $('#count').textContent = countText(filtered);
@@ -739,7 +742,7 @@ function renderEvents() {
   const split = sideMap();
   lastSplit = split;
   const mt = document.getElementById('map-toggle');
-  if (mt) { mt.setAttribute('aria-pressed', String(mapMode)); mt.querySelector('.mt-label').textContent = mapMode && !split ? 'Lista' : 'Mapa'; }
+  if (mt) { mt.hidden = noPt; mt.title = 'Mapa de lojas em Portugal'; mt.setAttribute('aria-pressed', String(mapMode)); mt.querySelector('.mt-label').textContent = mapMode && !split ? 'Lista' : 'Mapa'; }
   // Mapa ao lado da lista: tocar num ponto filtra a lista para essa(s) loja(s).
   const storeName = e => storeInfo(e)?.nome || e.loja || e.title;
   let listed = filtered, selBar = '';
@@ -1189,7 +1192,7 @@ function openDetails(id, day = 0) {
   document.getElementById('dialog-body').innerHTML =
     `<div class="dialog-top has-btns"><div><div class="dialog-meta">${esc(when)}</div><h2 id="modal-title">${esc(name)}</h2>${sub.map(s => `<div class="dialog-location">${esc(s)}</div>`).join('')}</div><div class="dialog-top-btns"><div class="cal-pop"><button type="button" class="dialog-share" id="cal-toggle" aria-expanded="false" aria-controls="cal-menu" aria-label="Adicionar ao calendário" title="Adicionar ao calendário">${ICONS.cal}<span class="dialog-share-text">Calendário</span></button><div class="cal-menu" id="cal-menu" hidden><span class="cal-menu-title">Adicionar ao calendário</span><a href="${esc(googleCalendarUrl(e))}" target="_blank" rel="noopener">Google Calendar</a><a href="#" class="ics-link" data-name="${esc(icsName)}">Apple / Outlook</a></div></div><button type="button" class="dialog-share" id="share-event" aria-label="Partilhar torneio" title="Partilhar torneio">${ICONS.share}<span class="share-msg" aria-live="polite"></span></button><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar detalhes"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>`
     + `<div class="dialog-tabs">${tabs.join('')}</div>`
-    + (dayNo ? `<div class="day-tabs" role="group" aria-label="Dias do evento">${Array.from({ length: nDays }, (_, i) => { const d = addDaysTo(e.dateStart, i); return `<button type="button" class="day-tab${i + 1 === dayNo ? ' on' : ''}" data-daytab="${i + 1}" aria-pressed="${i + 1 === dayNo}">${shortWeek[asDate(d).getDay()]} ${asDate(d).getDate()}</button>`; }).join('')}</div>` + (diasMap(e)[dayNo] && (diasMap(e)[dayNo].head || diasMap(e)[dayNo].items.length) ? `<div class="day-today"><b>Neste dia</b>${diaHtml(diasMap(e)[dayNo])}</div>` : '') : '')
+    + (dayNo ? `<div class="day-tabs" role="group" aria-label="Dias do evento">${Array.from({ length: nDays }, (_, i) => { const d = addDaysTo(e.dateStart, i); return `<button type="button" class="day-tab${i + 1 === dayNo ? ' on' : ''}" data-daytab="${i + 1}" aria-pressed="${i + 1 === dayNo}">${shortWeek[asDate(d).getDay()]} ${asDate(d).getDate()}</button>`; }).join('')}</div>` + (diasMap(e)[dayNo] && (diasMap(e)[dayNo].head || diasMap(e)[dayNo].items.length) ? `<div class="day-today"><b>Neste dia</b>${diaHtml(diasMap(e)[dayNo], e.scope === 'internacional')}</div>` : '') : '')
     + (leagueSlug(e) && !isInfo(e) ? `<div class="dialog-qualifica"><a href="#liga-${esc(leagueSlug(e))}" class="qualify-link">Ver a liga ›</a></div>` : '')
     + (qualifiesFor(e) ? `<div class="dialog-qualifica">Qualifica para <b>${esc(qualifiesFor(e))}</b> <a href="#qualificar" class="qualify-link">Como funciona?</a></div>` : '')
     + (facts.length ? `<dl class="facts">${facts.join('')}</dl>` : '')
@@ -1571,7 +1574,7 @@ function openSubscribe(only) {
     return `<div class="feed"><div class="feed-head"><h3>${f.title}</h3><span class="feed-count">${countLabel}</span></div><p>${f.desc}</p>
       <div class="feed-actions"><a href="${esc(webcal)}">Apple / Outlook</a><a href="${esc(google)}" target="_blank" rel="noopener">Google Calendar</a><button type="button" class="share-btn feed-copy" data-url="${esc(https)}">Copiar link</button></div></div>`;
   }).join('');
-  document.getElementById('dialog-body').innerHTML = `<div class="dialog-top"><div><div class="dialog-meta">Calendário</div><h2 id="modal-title">Subscrever no teu calendário</h2><div class="dialog-location">Os torneios aparecem no calendário do telemóvel ou do computador e atualizam-se sozinhos quando a agenda muda (o calendário verifica de poucas em poucas horas).</div></div><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="feeds">${items}</div>${only ? '<button type="button" class="feeds-more" id="feeds-more">Ver outros calendários</button>' : ''}`;
+  document.getElementById('dialog-body').innerHTML = `<div class="dialog-top"><div><div class="dialog-meta">Calendário</div><h2 id="modal-title">Subscrever no teu calendário</h2><div class="dialog-location">Os torneios aparecem no calendário do telemóvel ou do computador e atualizam-se sozinhos quando a agenda muda (a frequência depende da app de calendário).</div></div><button type="button" class="dialog-close" id="close-dialog" aria-label="Fechar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="feeds">${items}</div>${only ? '<button type="button" class="feeds-more" id="feeds-more">Ver outros calendários</button>' : ''}`;
   document.getElementById('dialog-actions').innerHTML = '';
   if (!dialog.open) dialog.showModal();
   document.getElementById('close-dialog').addEventListener('click', () => dialog.close());
@@ -1940,7 +1943,7 @@ function statsHtml(list, { search = false } = {}) {
       ${big ? `<div class="stat-tile"><b>${big.players}<small> jogadores</small></b><span>maior torneio</span><span class="tile-sub">${esc(big.store)} · ${dayMon(big.date)}${one ? '' : ' ' + big.date.slice(0, 4)}</span></div>
       <div class="stat-tile"><b>${small.players}<small> jogadores</small></b><span>menor torneio</span><span class="tile-sub">${esc(small.store)} · ${dayMon(small.date)}${one ? '' : ' ' + small.date.slice(0, 4)}</span></div>` : ''}
     </div>
-    <p class="stat-line">${totalPlayers} jogadores no total · ${deckCount} ${deckCount === 1 ? 'deck vencedor' : 'decks vencedores diferentes'}</p>`;
+    <p class="stat-line">${totalPlayers} presenças somadas · ${deckCount} ${deckCount === 1 ? 'deck vencedor' : 'decks vencedores diferentes'}</p>`;
 
   // Meta: um bloco por formato construído (não se misturam Modern e Standard).
   const metaBoxes = (constructed.length ? constructed : ['']).map(f => {

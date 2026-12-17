@@ -615,6 +615,7 @@ html[data-theme="dark"]{--m1:#7ea6e6;--m2:#f0915f;--m3:#5fc48c;--m4:#c98be0;--m5
 .di-list{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
 .di{display:grid;grid-template-columns:3.6em 1fr auto;gap:0 12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
 .di:last-child{border-bottom:0;padding-bottom:0}
+.di-tz{margin:6px 0 0;font-size:12px;color:var(--secondary)}
 .di-t{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
 .di-n{min-width:0}.di-wide{grid-column:1/-1}
 .di-p{color:var(--secondary);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}

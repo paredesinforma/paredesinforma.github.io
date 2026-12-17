@@ -573,7 +573,9 @@ function leagueStripHtml(upcoming) {
 // O botão diz o que vai acontecer: redes sociais levam ao anúncio; plataformas de inscrição levam à inscrição; o resto fica genérico.
 const SIGNUP_HOSTS = /(^|\.)(topdeck\.gg|unityleague\.gg|fanfinity\.gg|wizards\.com)$/;
 const SOCIAL_HOSTS = /(^|\.)(instagram\.com|facebook\.com|fb\.com|fb\.me)$/;
-function linkLabel(url) {
+function linkLabel(url, e) {
+  // RC, Pro Tour e Worlds: só joga quem se qualificou, por isso o botão não promete inscrição.
+  if (e && e.scope === 'internacional' && ['regional championship', 'pro tour', 'world championship'].includes(e.typeKey)) return 'Ver evento oficial';
   let host = '';
   try { host = new URL(url).hostname.toLowerCase(); } catch (e) { /* ligação inválida: rótulo genérico */ }
   return SIGNUP_HOSTS.test(host) ? 'Inscrever' : SOCIAL_HOSTS.test(host) ? 'Ver anúncio' : 'Inscrição / anúncio';
@@ -1214,7 +1216,7 @@ function openDetails(id, day = 0) {
   const socials = storeLinkList(storeInfo(e));
   const viaStore = !link && !isInfo(e) && e.scope === 'portugal';
   const primary = link
-    ? `<a class="primary" href="${esc(link)}" target="_blank" rel="noopener">${isInfo(e) ? 'Mais informação' : linkLabel(link)} ↗</a>`
+    ? `<a class="primary" href="${esc(link)}" target="_blank" rel="noopener">${isInfo(e) ? 'Mais informação' : linkLabel(link, e)} ↗</a>`
     : viaStore ? (socials.length
       ? `<a class="primary" href="${esc(socials[0][0])}" target="_blank" rel="noopener">Inscrição na loja · ${socials[0][1]} ↗</a>`
       : '<span class="unavailable">Inscrição na loja</span>') : '';

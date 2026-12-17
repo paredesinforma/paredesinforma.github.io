@@ -34,7 +34,7 @@ Escreve os vencedores nas listas oficiais «RCQs 26/27 R2/R3 STANDARD» (Google 
 
 O site também publica sozinho sempre que há alterações ao código. Não há publicação automática por horário (decisão de 24/11/2026).
 
-**Ver o relatório:** abre a execução → resumo. Mostra quantos eventos foram lidos, avisos sobre campos em falta, prémios tirados do texto original e a comparação com as listas dos RCQs.
+**Ver o relatório:** abre a execução → resumo. Mostra quantos eventos foram lidos, avisos por código e por campo, prémios tirados do texto original e a comparação com as listas dos RCQs. O resumo é público, por isso **não repete o que está escrito no calendário**: cada linha traz só a data e o ID público do torneio (o mesmo do endereço `/t/<id>/` no site) e, nas listas dos RCQs, a data, o tipo de diferença e os nomes dos campos.
 
 ## 4. Acrescentar ou corrigir uma loja
 
@@ -60,14 +60,48 @@ A morada e o Instagram aparecem no detalhe do torneio, no «Mapa», no ficheiro 
   - «Ler o Google Calendar (só leitura)» → o endereço secreto mudou ou o Google falhou (tentar outra vez mais tarde); ou o calendário veio com muito menos eventos do que o costume (proteção contra esvaziamento — ex.: calendário errado). Se a descida for de propósito: **Run workflow** com a opção «Publicar mesmo que o nº de eventos caia mais de 50%».
   - «Testes (importador e segurança)» → uma alteração ao código partiu alguma coisa; pedir ao Claude para ver.
   - «Verificar que só vão dados públicos» → apareceu algo privado nos ficheiros do site; não publica até ser corrigido.
-- **Um torneio não aparece:** confirma que não está Privado nem com `SITE: Não`, que tem `TIPO`, e que publicaste depois de o criar. O relatório da execução lista avisos por evento.
+- **Um torneio não aparece:** confirma que não está Privado nem com `SITE: Não`, que tem `TIPO`, e que publicaste depois de o criar. O relatório da execução lista avisos por evento. Se o evento não puder ser interpretado (data ilegível, fuso inválido…), fica de fora e aparece em «Eventos não interpretados»; os restantes são publicados. Se forem mais os ilegíveis do que os aceites, a publicação é recusada (corre o workflow com «force» só se for de propósito).
+- **Uma nota não aparece no site:** só o que está no campo `NOTAS` é publicado. Texto solto no início da descrição, antes do primeiro campo, nunca é publicado; o relatório avisa (`texto-fora-de-campo`, só com a contagem de linhas) para o passares para `NOTAS:`.
 - **O telemóvel mostra a versão antiga:** recarregar a página (ou fechar e abrir a app).
 
 ## 6. Segurança
 
 - O calendário lê-se por um **endereço secreto iCal**, guardado só no segredo `CALENDAR_ICS_URL` do GitHub (Settings → Secrets and variables → Actions). **Nunca o escrevas no código, em documentos ou em mensagens.**
 - Se achares que o endereço foi exposto: Google Calendar → definições do calendário «Torneios MTG» → **Integrar calendário** → **Repor** o endereço secreto → copiar o novo para o segredo `CALENDAR_ICS_URL` no GitHub → **Run workflow**.
-- Só os campos públicos chegam ao site (o resto da descrição, notas de revisão e IDs do Google ficam de fora). Cada publicação verifica que o endereço secreto não aparece em nenhum ficheiro.
+- Só os campos públicos chegam ao site (o resto da descrição, notas de revisão e IDs do Google ficam de fora). Em `notas` entra apenas o que está explicitamente no campo `NOTAS`. Cada publicação verifica que o endereço secreto não aparece em nenhum ficheiro.
+- Eventos Privados, Confidenciais, cancelados ou com `SITE: Não` nunca chegam a ser publicados (os privados e confidenciais nem chegam a ser lidos).
+- O resumo e os logs do Actions são públicos: só têm códigos de aviso, nomes de campos, contagens, datas e IDs públicos; nunca valores escritos no calendário nem mensagens de erro de terceiros.
+
+### Atualizar as ações do workflow
+
+As ações de `.github/workflows/publicar.yml` estão fixadas a um commit completo (SHA) dos repositórios oficiais `actions/*`, com a versão em comentário (ex.: `# v5.1.0`). Para atualizar uma delas:
+
+1. Ver o commit da versão pretendida no repositório oficial: `git ls-remote --tags https://github.com/actions/checkout 'v5*'` (numa tag anotada, usar a linha que termina em `^{}`; é o commit).
+2. Trocar o SHA e a versão no comentário, na mesma linha `uses:`.
+3. Correr `npm test`: `test/workflow.test.mjs` exige SHA de 40 caracteres, versão exata no comentário e versões que usam Node 24.
+
+Nunca voltar a `@v5` (a etiqueta pode ser movida). As permissões continuam mínimas: `contents: read` no topo e escrita no Pages (`pages`, `id-token`) só no job `deploy`.
+
+### Cabeçalhos HTTP: impedir que o site seja incorporado (`frame-ancestors`)
+
+O site não tem nenhum caso de uso para ser incorporado (`<iframe>`) noutros domínios, por isso o ideal é proibi-lo. A CSP atual (a `<meta>` de `site/index.html`) **mantém-se como está**, porque:
+
+- `frame-ancestors` **é ignorado** numa `<meta http-equiv="Content-Security-Policy">`; só tem efeito como **cabeçalho HTTP**. Por isso não foi acrescentado à `<meta>`.
+- O GitHub Pages **não permite cabeçalhos personalizados**. Hoje não há como aplicá-lo; depende do alojamento.
+
+Quando o alojamento o permitir (Cloudflare Pages ou Netlify com um ficheiro `_headers` em `site/`; Vercel com `headers` no `vercel.json`; ou um proxy/CDN à frente do site), acrescentar:
+
+```
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+```
+
+- O cabeçalho pode ser separado da `<meta>`: o browser aplica as duas políticas em conjunto. Não é preciso copiar a política atual.
+- `X-Frame-Options: DENY` é o equivalente antigo, para browsers que não conhecem `frame-ancestors`.
+- Se um dia houver um parceiro que deva poder incorporar o site, trocar `'none'` por `https://dominio-do-parceiro`.
+- Se o script inline do tema mudar, o hash `sha256-…` da `<meta>` continua a ter de ser atualizado (`test/ui.test.mjs` verifica-o).
+- Depois de mudar de alojamento, confirmar com `curl -sI <endereço do site>` que o cabeçalho aparece.
 
 ## 7. Onde está cada coisa (para quem mexer no código)
 

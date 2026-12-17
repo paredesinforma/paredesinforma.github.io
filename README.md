@@ -28,7 +28,7 @@ Site estático (HTML + CSS + JS, sem servidor nem base de dados)
 - **Eventos não publicados:** marcados como *Privado* ou *Confidencial* no Google Calendar, com `SITE: Não`, ou cancelados.
 - **Verificação final:** antes de cada publicação, `scripts/check-public.mjs` percorre a pasta `site/` e cancela a publicação se encontrar o segredo, um endereço iCal privado ou um campo fora da lista pública.
 - **Dados reais fora do repositório:** o `events.json` é gerado no GitHub Actions (não é guardado no git) e os testes usam uma fixture inventada (`test/fixtures/exemplo.ics`). Uma cópia real pode ficar em `test/fixtures/private/`, que é ignorada pelo git.
-- **Logs públicos:** num repositório público, os logs e o resumo do Actions são públicos. O relatório de revisão só contém títulos, datas e nomes de campos.
+- **Logs públicos:** num repositório público, os logs e o resumo do Actions são públicos. O relatório de revisão só contém códigos de aviso, nomes de campos, contagens, datas e IDs públicos; nunca valores escritos no calendário.
 - **Permissões mínimas:** o workflow só tem leitura do repositório; apenas o passo de deploy pode escrever no Pages.
 - **Se o endereço secreto for exposto por engano:** no Google Calendar, *Integrar calendário → Repor* o endereço secreto, e atualiza o segredo no GitHub.
 

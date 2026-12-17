@@ -11,13 +11,25 @@ const NODE24 = {
   'actions/upload-pages-artifact': 5, 'actions/deploy-pages': 5,
 };
 
-test('actions em versões compatíveis com Node 24 (nada fica em Node 20)', () => {
-  const uses = [...wf.matchAll(/uses:\s*([\w.-]+\/[\w.-]+)@v(\d+)/g)].map(m => [m[1], Number(m[2])]);
+test('ações fixadas a SHAs completos, com a versão legível em comentário (Node 24)', () => {
+  const uses = [...wf.matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)\s*(?:#\s*(\S+))?\s*$/gm)];
   assert.ok(uses.length >= 5);
-  for (const [action, major] of uses) {
+  for (const [, ref, comment] of uses) {
+    const [action, sha] = ref.split('@');
+    assert.match(sha || '', /^[0-9a-f]{40}$/, `${action} tem de estar fixada a um SHA completo`);
     assert.ok(action in NODE24, `action não verificada: ${action}`);
-    assert.ok(major >= NODE24[action], `${action}@v${major} ainda usa Node 20 (mínimo v${NODE24[action]})`);
+    const v = (comment || '').match(/^v(\d+)\.\d+\.\d+$/);
+    assert.ok(v, `${action}: falta o comentário com a versão exata (ex.: # v5.0.0)`);
+    assert.ok(Number(v[1]) >= NODE24[action], `${comment} ainda usa Node 20 (mínimo v${NODE24[action]})`);
   }
+});
+
+test('só o job de deploy tem permissões de escrita (pages, id-token)', () => {
+  const [head, deploy] = wf.split(/^  deploy:/m);
+  assert.ok(deploy, 'job deploy em falta');
+  assert.ok(!/(pages|id-token|contents|actions):\s*write/.test(head), 'o job build e o topo não podem ter escrita');
+  assert.match(deploy, /permissions:\s*\n\s*pages: write\s*\n\s*id-token: write/);
+  assert.ok(!/contents:\s*write/.test(wf));
 });
 
 test('publicação manual e em cada push para o main; sem agendamento (decisão de 24/11/2026)', () => {

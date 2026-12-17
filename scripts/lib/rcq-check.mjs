@@ -61,7 +61,9 @@ const fmtKey = s => plain(s).replace(/[^a-z0-9]+/g, ' ').trim();
 
 /**
  * Compara anúncios (de hoje em diante) com os RCQs do calendário (eventos normalizados do importador).
- * Devolve { checked, ok, problems: [{ kind, date, store, message }] }.
+ * Devolve { checked, ok, problems: [{ kind, date, store, message, fields }] }.
+ * «message» e «store» têm valores originais e servem só para uso local; «fields» (nomes dos campos em
+ * diferença) é o que vai para o resumo público do Actions (ver rcqCheckMarkdown).
  */
 export function compareWithCalendar(announcements, events, today) {
   const ann = announcements.filter(a => a.date >= today);
@@ -81,29 +83,30 @@ export function compareWithCalendar(announcements, events, today) {
       if (sameDay.length === 1) {
         e = sameDay[0];
         storeMismatch = true;
-        problems.push({ kind: 'loja', date: a.date, store: label(a), message: `no calendário está «${e.loja || '?'}${e.localidade ? ', ' + e.localidade : ''}»; na lista é «${label(a)}».` });
+        problems.push({ kind: 'loja', date: a.date, store: label(a), message: `no calendário está «${e.loja || '?'}${e.localidade ? ', ' + e.localidade : ''}»; na lista é «${label(a)}».`, fields: ['loja'] });
       } else {
-        problems.push({ kind: 'falta', date: a.date, store: label(a), message: `está na lista (${a.format}, ${a.price == null ? 'preço por anunciar' : a.price + ' €'}) mas não no calendário.` });
+        problems.push({ kind: 'falta', date: a.date, store: label(a), message: `está na lista (${a.format}, ${a.price == null ? 'preço por anunciar' : a.price + ' €'}) mas não no calendário.`, fields: [] });
         continue;
       }
     }
     used.add(e);
     const diffs = [];
+    const diffFields = [];
     const fmtCal = [e.formato, e.set].filter(Boolean).join(' ');
-    if (fmtKey(fmtCal) !== fmtKey(a.format)) diffs.push(`formato: calendário «${fmtCal || 'vazio'}», lista «${a.format}»`);
-    if (a.price != null && e.preco !== a.price) diffs.push(`preço: calendário ${e.preco == null ? 'vazio' : e.preco + ' €'}, lista ${a.price} €`);
-    if (a.checkin && e.checkin !== a.checkin) diffs.push(`check-in: calendário ${e.checkin || 'vazio'}, lista ${a.checkin}`);
-    if (a.judge && plain(e.juiz || '') !== plain(a.judge)) diffs.push(`juiz: calendário ${e.juiz || 'a confirmar'}, lista ${a.judge}`);
-    if (a.link && !e.ligacao) diffs.push(`ligação em falta no calendário (lista: ${a.link})`);
-    if (a.round && e.ronda && e.ronda !== a.round) diffs.push(`round: calendário ${e.ronda}, lista ${a.round}`);
-    if (diffs.length) problems.push({ kind: 'diferente', date: a.date, store: label(a), message: diffs.join('; ') + '.' });
+    if (fmtKey(fmtCal) !== fmtKey(a.format)) { diffs.push(`formato: calendário «${fmtCal || 'vazio'}», lista «${a.format}»`); diffFields.push('formato'); }
+    if (a.price != null && e.preco !== a.price) { diffs.push(`preço: calendário ${e.preco == null ? 'vazio' : e.preco + ' €'}, lista ${a.price} €`); diffFields.push('preço'); }
+    if (a.checkin && e.checkin !== a.checkin) { diffs.push(`check-in: calendário ${e.checkin || 'vazio'}, lista ${a.checkin}`); diffFields.push('check-in'); }
+    if (a.judge && plain(e.juiz || '') !== plain(a.judge)) { diffs.push(`juiz: calendário ${e.juiz || 'a confirmar'}, lista ${a.judge}`); diffFields.push('juiz'); }
+    if (a.link && !e.ligacao) { diffs.push(`ligação em falta no calendário (lista: ${a.link})`); diffFields.push('ligação'); }
+    if (a.round && e.ronda && e.ronda !== a.round) { diffs.push(`round: calendário ${e.ronda}, lista ${a.round}`); diffFields.push('round'); }
+    if (diffs.length) problems.push({ kind: 'diferente', date: a.date, store: label(a), message: diffs.join('; ') + '.', fields: diffFields });
     else if (!storeMismatch) ok++;
   }
   for (const e of cal) {
     if (used.has(e)) continue;
     // Só se queixa de RCQs do calendário dentro das rounds que as listas cobrem.
     if (!announcements.some(a => a.round && a.round === e.ronda)) continue;
-    problems.push({ kind: 'sobra', date: e.dateStart, store: e.loja || e.title, message: `RCQ no calendário (${e.ronda || 'sem round'}) que não está na lista.` });
+    problems.push({ kind: 'sobra', date: e.dateStart, store: e.loja || e.title, message: `RCQ no calendário (${e.ronda || 'sem round'}) que não está na lista.`, fields: [] });
   }
   problems.sort((a, b) => a.date.localeCompare(b.date));
   return { checked: ann.length, ok, problems };
@@ -114,7 +117,8 @@ export function rcqCheckMarkdown(result) {
   if (!result) return [...lines, 'Não foi possível ler as listas nesta publicação.', ''].join('\n');
   lines.push(`${result.checked} RCQs anunciados (de hoje em diante) · ${result.ok} iguais · ${result.problems.length} diferenças.`, '');
   const names = { loja: 'Loja diferente', falta: 'Falta no calendário', sobra: 'Não está na lista', diferente: 'Dados diferentes' };
-  for (const p of result.problems) lines.push(`- ${p.date} · ${p.store} — **${names[p.kind]}**: ${p.message}`);
+  // Resumo público: só a data, o tipo de diferença e os nomes dos campos; lojas, preços, ligações e juízes ficam de fora.
+  for (const p of result.problems) lines.push(`- ${p.date} — **${names[p.kind]}**${p.fields?.length ? ` (campos: ${p.fields.join(', ')})` : ''}`);
   if (result.problems.length) lines.push('');
   return lines.join('\n');
 }

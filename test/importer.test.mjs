@@ -330,7 +330,10 @@ test('listas RCQ: diferenças com o calendário (loja, falta, sobra, dados) e ig
   assert.match(r.problems[1].message, /preço: calendário 20 €, lista 21 €; ligação em falta/);
   const md = rcqCheckMarkdown(r);
   assert.match(md, /4 RCQs anunciados .* 1 iguais · 4 diferenças/);
-  assert.match(md, /Templar Games \(Tomar\) — \*\*Loja diferente\*\*/);
+  // Resumo público: datas, tipos e nomes de campos; nunca lojas, localidades, preços ou ligações.
+  assert.match(md, /- 2026-11-28 — \*\*Loja diferente\*\*/);
+  assert.match(md, /- 2026-11-29 — \*\*Dados diferentes\*\* \(campos: preço, ligação\)/);
+  for (const v of ['Templar', 'Tomar', 'Arena Porto', 'Zenith', 'Leiria', 'x.pt', '21 €', '20 €']) assert.ok(!md.includes(v), `o resumo repete «${v}»`);
   assert.match(rcqCheckMarkdown(null), /Não foi possível ler as listas/);
 });
 

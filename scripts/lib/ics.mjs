@@ -63,10 +63,14 @@ function parseDateValue(prop, calendarTz) {
   if (!m) return null;
   const [, y, mo, d, h, mi, s, z] = m;
   const tz = prop.params.TZID || calendarTz || 'Europe/Lisbon';
-  const ts = z
-    ? Date.UTC(+y, +mo - 1, +d, +h, +mi, +s)
-    : zonedTimeToUtc(+y, +mo, +d, +h, +mi, +s, tz);
-  return { dateTime: new Date(ts).toISOString(), timeZone: tz };
+  try {
+    const ts = z
+      ? Date.UTC(+y, +mo - 1, +d, +h, +mi, +s)
+      : zonedTimeToUtc(+y, +mo, +d, +h, +mi, +s, tz);
+    return { dateTime: new Date(ts).toISOString(), timeZone: tz };
+  } catch {
+    return null; // fuso ou instante inválido: o evento fica sem data (o importador sinaliza-o e segue)
+  }
 }
 
 export function parseIcs(text) {
@@ -76,6 +80,7 @@ export function parseIcs(text) {
   let calendarName = null;
   let current = null;
   let depth = 0; // ignora VALARM e outros blocos dentro do VEVENT
+  let invalid = 0; // VEVENTs que não foi possível ler (só a contagem; nunca o conteúdo)
 
   for (const raw of lines) {
     if (!raw.trim()) continue;
@@ -88,7 +93,7 @@ export function parseIcs(text) {
     }
     if (prop.name === 'END') {
       if (current && prop.value === 'VEVENT' && depth === 0) {
-        events.push(finishEvent(current._props, calendarTz));
+        try { events.push(finishEvent(current._props, calendarTz)); } catch { invalid++; }
         current = null;
       } else if (current) depth--;
       continue;
@@ -101,7 +106,7 @@ export function parseIcs(text) {
     if (depth > 0) continue;
     (current._props[prop.name] ||= []).push(prop);
   }
-  return { calendarName, timeZone: calendarTz, events };
+  return { calendarName, timeZone: calendarTz, events, invalid };
 }
 
 function finishEvent(props, calendarTz) {

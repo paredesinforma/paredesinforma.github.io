@@ -12,6 +12,8 @@ on:
   push:
     branches: [main]
 
+# Todas as ações estão fixadas a um commit completo (SHA) dos repositórios oficiais «actions/*»;
+# o comentário à frente indica a versão. Para atualizar: ver MANUTENCAO.md → «Atualizar as ações do workflow».
 # Permissões mínimas por omissão; só o deploy recebe permissões de escrita no Pages.
 permissions:
   contents: read
@@ -39,11 +41,11 @@ jobs:
             echo "::notice::Segredo CALENDAR_ICS_URL ainda não configurado — nada foi publicado."
           fi
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
 
@@ -53,7 +55,7 @@ jobs:
       - name: Configurar Pages
         id: pages
         if: steps.check.outputs.configured == 'true'
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       # O segredo só existe neste passo, como variável de ambiente. O GitHub mascara-o nos logs
       # e o script nunca o escreve (mensagens de erro passam por redact()).
@@ -71,7 +73,7 @@ jobs:
           CALENDAR_ICS_URL: ${{ secrets.CALENDAR_ICS_URL }}
         run: node scripts/check-public.mjs site
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.check.outputs.configured == 'true'
         with:
           path: site
@@ -88,4 +90,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

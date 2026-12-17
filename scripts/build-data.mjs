@@ -80,7 +80,7 @@ export function applyRoundWindows(events, milestones) {
         e.ronda = m.ronda;
         e.rondaDeduzida = true;
         e.issues = e.issues.filter(i => i.code !== 'ronda-em-falta');
-        e.issues.push({ code: 'ronda-deduzida', level: 'info', message: `RONDA «A confirmar»; mostrada como ${m.ronda} pela janela ${m.start} a ${m.end}.` });
+        e.issues.push({ code: 'ronda-deduzida', level: 'info', field: 'RONDA', message: 'RONDA em falta; deduzida pela janela oficial (config/site.json).' });
       }
     }
     if (!e.ronda) continue;
@@ -95,45 +95,65 @@ export function applyRoundWindows(events, milestones) {
   return events;
 }
 
-/** Eventos crus → eventos normalizados publicáveis, mais a contagem dos excluídos. */
+/** Referência neutra de um evento cru: o mesmo ID público do site (nunca o ID interno do Google nem texto do evento). */
+const refOf = r => (typeof r?.id === 'string' && r.id ? publicId(r.id) : null);
+
+/**
+ * Eventos crus → eventos normalizados publicáveis, mais a contagem dos excluídos.
+ * Um evento que não se consiga interpretar é deixado de fora e registado em «skipped»
+ * ({ ref, code, cause }: só ID público, código e tipo de erro — nunca o texto do evento nem a mensagem do erro);
+ * os restantes continuam a ser processados.
+ */
 export function buildEvents(raw, milestones = []) {
   const seen = new Set();
   const excluded = { privados: 0, ocultos: 0, cancelados: 0 };
+  const skipped = [];
   const kept = [];
   for (const r of raw) {
     if (!r || seen.has(r.id)) continue;
     seen.add(r.id);
     if (r.status === 'cancelled') { excluded.cancelados++; continue; }
+    // Privados e confidenciais saem antes de qualquer leitura do conteúdo.
     if (['private', 'confidential'].includes(String(r.visibility || '').toLowerCase())) { excluded.privados++; continue; }
-    const e = normalizeEvent(r);
-    if (!e.dateStart) continue;
+    let e;
+    try {
+      e = normalizeEvent(r);
+    } catch (err) {
+      skipped.push({ ref: refOf(r), code: 'evento-nao-interpretavel', cause: String(err?.name || 'Error') });
+      continue;
+    }
     if (e.hidden) { excluded.ocultos++; continue; }
+    if (!e.dateStart) { skipped.push({ ref: refOf(r), code: 'data-invalida', cause: null }); continue; }
     kept.push(e);
   }
   const events = applyRoundWindows(flagDuplicates(kept), milestones).sort((a, b) =>
     a.dateStart.localeCompare(b.dateStart)
     || (a.timeStart || '').localeCompare(b.timeStart || '')
     || a.title.localeCompare(b.title, 'pt'));
-  return { events, excluded };
+  return { events, excluded, skipped };
 }
 
 const args = process.argv.slice(2);
 const inputs = args.flatMap((a, i) => (a === '--input' ? [args[i + 1]] : []));
 const force = args.includes('--force') || process.env.FORCE_SYNC === 'true';
 
+/** Eventos crus + nº de VEVENTs que o leitor iCal não conseguiu ler. */
 async function loadRaw() {
   if (inputs.length) {
     const all = [];
+    let invalid = 0;
     for (const file of inputs) {
       const text = await readFile(file, 'utf8');
       if (text.trimStart().startsWith('{')) {
         const json = JSON.parse(text);
         all.push(...(json.events || json.items || []).map(e => ({ ...e, summary: e.summary || '' })));
       } else {
-        all.push(...parseIcs(text).events);
+        const parsed = parseIcs(text);
+        all.push(...parsed.events);
+        invalid += parsed.invalid;
       }
     }
-    return all;
+    return { events: all, invalid };
   }
   if (!SECRET) throw new Error('Define CALENDAR_ICS_URL (endereço secreto iCal) ou usa --input <ficheiro>.');
   if (!/^https:\/\//i.test(SECRET)) throw new Error('CALENDAR_ICS_URL tem de começar por https://.');
@@ -147,7 +167,8 @@ async function loadRaw() {
   if (!res.ok) throw new Error(`O Google Calendar respondeu HTTP ${res.status}. Confirma o segredo CALENDAR_ICS_URL.`);
   const text = await res.text();
   if (!text.includes('BEGIN:VCALENDAR')) throw new Error('A resposta não é um ficheiro iCal válido. Confirma o segredo CALENDAR_ICS_URL.');
-  return parseIcs(text).events;
+  const parsed = parseIcs(text);
+  return { events: parsed.events, invalid: parsed.invalid };
 }
 
 /** Nº de eventos da última publicação (lido do site publicado), para a proteção anti-esvaziamento. */
@@ -161,8 +182,6 @@ async function previousCount() {
   } catch { return null; }
 }
 
-/** Relatório de revisão. Vai para o resumo do Actions, que é público num repositório público:
- *  só contém títulos, datas e nomes de campos — nada que o site não mostre já (o texto de REVER fica de fora). */
 /** Torneios em Portugal nos próximos `days` dias a que ainda falta preço, horário ou link (para o Mário completar). */
 export function missingSoon(events, today, days = 14) {
   const end = new Date(today + 'T12:00:00Z'); end.setUTCDate(end.getUTCDate() + days);
@@ -178,22 +197,46 @@ export function missingSoon(events, today, days = 14) {
     .sort((a, b) => a.e.dateStart.localeCompare(b.e.dateStart) || a.e.title.localeCompare(b.e.title));
 }
 
+// O resumo do Actions é público num repositório público. Por isso o relatório de revisão só contém
+// CÓDIGOS de aviso, NOMES de campos, CONTAGENS e, para localizar o evento, a data e o ID público do site
+// (o mesmo de site/t/<id>/). Nunca repete valores escritos no calendário (títulos, lojas, localidades,
+// ligações, preços, horas, notas…) nem mensagens de erro de terceiros.
+const refLine = e => `${e.dateStart} · ${publicId(e.id)}`;
+
 function missingMarkdown(events, today) {
   const list = missingSoon(events, today);
   const lines = [`## Próximos 14 dias — dados em falta (${list.length})`, ''];
   if (!list.length) lines.push('Todos os torneios das próximas duas semanas têm preço, horário e link. ✓');
-  for (const { e, missing } of list) lines.push(`- ${e.dateStart} · ${e.title} — falta ${missing.join(', ')}`);
+  for (const { e, missing } of list) lines.push(`- ${refLine(e)} — falta ${missing.join(', ')}`);
   return lines.join('\n') + '\n\n';
 }
 
-function reviewMarkdown(events, excluded, generatedAt) {
+function skippedMarkdown(skipped, invalidIcs) {
+  const total = skipped.length + invalidIcs;
+  const lines = [`## Eventos não interpretados (${total}) — ficaram de fora; os restantes foram processados`, ''];
+  if (!total) { lines.push('Nenhum. ✓', ''); return lines.join('\n'); }
+  const byCode = {};
+  for (const x of skipped) (byCode[x.code] ||= []).push(x);
+  if (invalidIcs) lines.push(`- ics-ilegivel (${invalidIcs}) — bloco VEVENT ilegível (sem referência possível)`);
+  for (const code of Object.keys(byCode).sort()) {
+    const items = byCode[code];
+    const refs = items.slice(0, 20).map(x => [x.ref || 'sem-id', x.cause].filter(Boolean).join(' ')).join(', ');
+    lines.push(`- ${code} (${items.length}) — ${refs}${items.length > 20 ? `, … mais ${items.length - 20}` : ''}`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+export function reviewMarkdown(events, excluded, generatedAt, { skipped = [], invalidIcs = 0 } = {}) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date(generatedAt));
   const withIssues = events.filter(e => e.issues.length);
   const byCode = {};
   for (const e of withIssues) for (const i of e.issues) (byCode[i.code] ||= []).push({ e, i });
   const lines = [
     `# Revisão do calendário — ${generatedAt}`, '',
-    `${events.length} eventos publicados · ${withIssues.length} com observações · não publicados: ${excluded.privados} privados/confidenciais, ${excluded.ocultos} com SITE: Não, ${excluded.cancelados} cancelados.`, '',
+    `${events.length} eventos publicados · ${withIssues.length} com observações · não publicados: ${excluded.privados} privados/confidenciais, ${excluded.ocultos} com SITE: Não, ${excluded.cancelados} cancelados, ${skipped.length + invalidIcs} não interpretados.`, '',
+    'Cada linha mostra a data e o ID público do evento (o do endereço /t/<id>/ no site); o texto do calendário não é repetido aqui.', '',
+    skippedMarkdown(skipped, invalidIcs),
     missingMarkdown(events, today),
   ];
   const order = ['erro', 'aviso', 'info'];
@@ -201,8 +244,9 @@ function reviewMarkdown(events, excluded, generatedAt) {
     order.indexOf(byCode[a][0].i.level) - order.indexOf(byCode[b][0].i.level) || a.localeCompare(b));
   for (const code of codes) {
     const items = byCode[code];
-    lines.push(`## ${code} (${items.length}) — ${items[0].i.level}`, '');
-    for (const { e, i } of items.slice(0, 60)) lines.push(`- ${e.dateStart} · ${e.title} — ${i.message}`);
+    const fields = [...new Set(items.map(x => x.i.field).filter(Boolean))].sort();
+    lines.push(`## ${code} (${items.length}) — ${items[0].i.level}${fields.length ? ` — campo: ${fields.join(', ')}` : ''}`, '');
+    for (const { e } of items.slice(0, 60)) lines.push(`- ${refLine(e)}`);
     if (items.length > 60) lines.push(`- … mais ${items.length - 60}`);
     lines.push('');
   }
@@ -250,13 +294,18 @@ export async function writeSharePages(publicEvents, siteUrl, dir = resolve(ROOT,
 
 async function main() {
   const config = JSON.parse(await readFile(resolve(ROOT, 'config/site.json'), 'utf8'));
-  const raw = await loadRaw();
+  const { events: raw, invalid: invalidIcs } = await loadRaw();
   const built = buildEvents(raw, config.milestones || []);
-  const { excluded } = built;
+  const { excluded, skipped } = built;
   // Um nome por loja: o da ficha das lojas substitui as variantes escritas no calendário.
   const nameOf = storeNamer(await loadStores());
   const events = built.events.map(e => (e.loja && e.scope === 'portugal' ? { ...e, loja: nameOf(e.loja, e.localidade) } : e));
-  if (!events.length) throw new Error('O calendário não devolveu eventos públicos; publicação cancelada.');
+  if (!events.length) throw new Error(`O calendário não devolveu eventos públicos (${skipped.length + invalidIcs} não interpretados); publicação cancelada.`);
+
+  // Se mais eventos falharam do que foram aceites, algo está errado com o calendário ou com o importador.
+  if (skipped.length + invalidIcs > events.length && !force) {
+    throw new Error(`Só ${events.length} eventos aceites contra ${skipped.length + invalidIcs} não interpretados; publicação cancelada. Corre o workflow com «force» se for intencional.`);
+  }
 
   // Proteção contra um segredo errado ou um calendário esvaziado por engano.
   const prev = await previousCount();
@@ -299,13 +348,13 @@ async function main() {
     rcqSection = '\n' + rcqCheckMarkdown(check);
   }
 
-  const review = redact(reviewMarkdown(events, excluded, generatedAt) + rcqSection);
+  const review = redact(reviewMarkdown(events, excluded, generatedAt, { skipped, invalidIcs }) + rcqSection);
   await mkdir(REVIEW_DIR, { recursive: true });
   await writeFile(resolve(REVIEW_DIR, 'review.md'), review);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, review);
 
   const scopes = events.reduce((acc, e) => ((acc[e.scope] = (acc[e.scope] || 0) + 1), acc), {});
-  console.log(`OK: ${events.length} eventos (${Object.entries(scopes).map(([k, v]) => `${k} ${v}`).join(', ')}).`);
+  console.log(`OK: ${events.length} eventos (${Object.entries(scopes).map(([k, v]) => `${k} ${v}`).join(', ')})${skipped.length + invalidIcs ? `; ${skipped.length + invalidIcs} não interpretados (ver o resumo)` : ''}.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

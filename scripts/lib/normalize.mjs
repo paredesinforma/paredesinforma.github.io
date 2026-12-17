@@ -67,11 +67,26 @@ export function prizeLines(lines) {
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };
+/**
+ * Carácter para um código Unicode vindo de uma entidade numérica (&#233; / &#xE9;), ou null se o código não servir:
+ * fora de U+0000–U+10FFFF (String.fromCodePoint lançaria RangeError), substitutos (U+D800–U+DFFF),
+ * não-carateres e controlos (incluindo NUL, que é o nosso marcador SOFT, e quebras de linha, que forjariam campos).
+ * Só o tab (U+0009) passa entre os controlos.
+ */
+export function safeFromCodePoint(code) {
+  if (!Number.isInteger(code) || code < 0 || code > 0x10FFFF) return null;
+  if (code < 0x20 && code !== 0x09) return null;
+  if (code >= 0x7F && code <= 0x9F) return null;
+  if (code >= 0xD800 && code <= 0xDFFF) return null;
+  if ((code >= 0xFDD0 && code <= 0xFDEF) || (code & 0xFFFE) === 0xFFFE) return null;
+  return String.fromCodePoint(code);
+}
+
 function decodeEntities(s) {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+|#39);/gi, (m, e) => {
     if (e[0] === '#') {
       const code = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+      return safeFromCodePoint(code) ?? m; // entidade inválida: fica como está, sem rebentar
     }
     return ENTITIES[e.toLowerCase()] ?? m;
   });
@@ -212,7 +227,8 @@ function wrappedUrls(text) {
 
 export function normalizeEvent(raw) {
   const issues = [];
-  const issue = (code, message, level = 'aviso') => issues.push({ code, level, message });
+  // As mensagens nunca repetem valores do calendário: só dizem o que está errado e em que campo («field»).
+  const issue = (code, message, level = 'aviso', field = null) => issues.push({ code, level, message, field });
 
   const text = descriptionToText(raw.description);
   const { fields, loose } = parseFields(text);
@@ -225,11 +241,11 @@ export function normalizeEvent(raw) {
   const type = known
     ? { key: typeKey, ...known }
     : { key: tipoRaw ? slug(tipoRaw) : 'outro', label: tipoRaw || 'Outro', short: tipoRaw || 'Outro', family: 'outro' };
-  if (!tipoRaw) issue('tipo-em-falta', 'Sem campo TIPO; tratado como «Outro».');
-  else if (!known) issue('tipo-novo', `TIPO «${tipoRaw}» não está no catálogo; aparece com estilo genérico.`, 'info');
+  if (!tipoRaw) issue('tipo-em-falta', 'Sem campo TIPO; tratado como «Outro».', 'aviso', 'TIPO');
+  else if (!known) issue('tipo-novo', 'TIPO fora do catálogo; aparece com estilo genérico.', 'info', 'TIPO');
 
   const dates = normalizeDates(raw.start, raw.end);
-  if (!dates) issue('data-invalida', 'Data de início ilegível.', 'erro');
+  if (!dates) issue('data-invalida', 'Data de início ilegível.', 'erro', 'DTSTART');
 
   const formatoRaw = single('formato');
   // Pré-releases são sempre Sealed: sem FORMATO no calendário, assume-se Sealed.
@@ -251,14 +267,14 @@ export function normalizeEvent(raw) {
   else if (loja || localidade || LOCAL_CIRCUITS.has(type.key)) scope = 'portugal';
   else if (raw.location) {
     scope = 'internacional';
-    issue('ambito-deduzido', 'Sem LOJA, LOCALIDADE nem PAIS; considerado internacional pela localização do Calendar.', 'info');
+    issue('ambito-deduzido', 'Sem LOJA, LOCALIDADE nem PAIS; considerado internacional pela localização do Calendar.', 'info', 'LOCALIDADE');
   } else scope = 'informativo';
 
   if (scope === 'portugal') {
-    if (!localidade) issue('localidade-em-falta', 'Torneio em Portugal sem LOCALIDADE (não aparece no filtro de distrito).');
-    else if (!distrito) issue('distrito-desconhecido', `Localidade «${localidade}» não está na tabela de distritos (scripts/lib/places.mjs).`);
+    if (!localidade) issue('localidade-em-falta', 'Torneio em Portugal sem LOCALIDADE (não aparece no filtro de distrito).', 'aviso', 'LOCALIDADE');
+    else if (!distrito) issue('distrito-desconhecido', 'LOCALIDADE fora da tabela de distritos (scripts/lib/places.mjs).', 'aviso', 'LOCALIDADE');
     if (distritoCampo && distritoTabela && distritoCampo !== distritoTabela) {
-      issue('distrito-divergente', `DISTRITO «${distritoCampo}» difere da tabela («${distritoTabela}»); usado o do calendário.`);
+      issue('distrito-divergente', 'DISTRITO difere da tabela; usado o do calendário.', 'aviso', 'DISTRITO');
     }
   }
 
@@ -269,38 +285,42 @@ export function normalizeEvent(raw) {
   if (ligacao) {
     const longer = fromDetails.find(u => u.startsWith(ligacao) && u.length > ligacao.length);
     if (longer) {
-      issue('ligacao-reparada', 'LIGACAO estava cortada; completada a partir de DETALHES ORIGINAIS.', 'info');
+      issue('ligacao-reparada', 'LIGACAO estava cortada; completada a partir de DETALHES ORIGINAIS.', 'info', 'LIGACAO');
       ligacao = longer;
     }
   } else if (ligRaw) {
-    issue('ligacao-invalida', `LIGACAO sem URL válido: «${ligRaw}».`);
+    issue('ligacao-invalida', 'LIGACAO sem URL válido.', 'aviso', 'LIGACAO');
   }
 
   const preco = parsePrice(single('preco'));
   const checkin = parseCheckin(single('checkin'));
-  if (single('checkin') && checkin.text && !checkin.from) issue('checkin-formato', `CHECKIN em formato não reconhecido: «${single('checkin')}».`, 'info');
+  if (single('checkin') && checkin.text && !checkin.from) issue('checkin-formato', 'CHECKIN em formato não reconhecido.', 'info', 'CHECKIN');
   if (checkin.from && dates?.timeStart && checkin.from > dates.timeStart) {
-    issue('checkin-depois-inicio', `Check-in (${checkin.from}) começa depois da hora de início do Calendar (${dates.timeStart}).`);
+    issue('checkin-depois-inicio', 'Check-in começa depois da hora de início do Calendar.', 'aviso', 'CHECKIN');
   }
 
   const vagasRaw = clean(single('vagas'));
   const vagas = vagasRaw && /^\d+$/.test(vagasRaw) ? Number(vagasRaw) : null;
-  if (vagasRaw && vagas == null) issue('vagas-formato', `VAGAS não é um número: «${vagasRaw}».`, 'info');
+  if (vagasRaw && vagas == null) issue('vagas-formato', 'VAGAS não é um número.', 'info', 'VAGAS');
 
   const ronda = clean(single('ronda'));
   const rondaNorm = ronda && /^r?\s*(\d+)$/i.test(ronda) ? `R${ronda.match(/\d+/)[0]}` : ronda;
-  if (type.key === 'rcq' && !rondaNorm) issue('ronda-em-falta', 'RCQ sem RONDA definida.', 'info');
+  if (type.key === 'rcq' && !rondaNorm) issue('ronda-em-falta', 'RCQ sem RONDA definida.', 'info', 'RONDA');
 
-  if (!formato && scope === 'portugal') issue('formato-em-falta', 'Torneio sem FORMATO confirmado.', 'info');
+  if (!formato && scope === 'portugal') issue('formato-em-falta', 'Torneio sem FORMATO confirmado.', 'info', 'FORMATO');
 
   const rever = fields.rever?.length ? fields.rever.join(' ') : null;
-  if (rever) issue('rever', 'Campo REVER preenchido (o texto não é publicado).');
+  if (rever) issue('rever', 'Campo REVER preenchido (o texto não é publicado).', 'aviso', 'REVER');
 
   // SITE: valores que pedem para não publicar. Por omissão, publica.
   const siteRaw = single('site');
   const hidden = !!siteRaw && /^(n[aã]o|no|ocultar|oculto|privado|rascunho|false|0)$/i.test(siteRaw.trim());
 
-  if (raw.recurrence?.length) issue('recorrente', 'Evento recorrente: só a primeira ocorrência é mostrada.');
+  if (raw.recurrence?.length) issue('recorrente', 'Evento recorrente: só a primeira ocorrência é mostrada.', 'aviso', 'RRULE');
+
+  // Linhas soltas (antes do primeiro campo) NÃO são publicadas: só entra em «notas» o que está no campo NOTAS.
+  // Avisa-se (só a contagem, nunca o texto) para quem escreveu poder passá-las para NOTAS.
+  if (loose.length) issue('texto-fora-de-campo', `${loose.length} linha(s) de texto fora de qualquer campo; não publicadas (para publicar, passar para o campo NOTAS).`, 'info', 'NOTAS');
 
   // Detalhes originais: manter só linhas que acrescentam informação.
   const detalhes = (fields.detalhes || [])
@@ -313,7 +333,7 @@ export function normalizeEvent(raw) {
   // Aproveitam-se as linhas de prémios (sem cabeçalhos, formato/preço, check-in ou juiz).
   const premiosCampo = list('premios');
   const premios = premiosCampo.length ? premiosCampo : prizeLines(detalhes);
-  if (!premiosCampo.length && premios.length) issue('premios-dos-detalhes', `Sem campo PREMIOS: ${premios.length} linha(s) de prémios tiradas dos detalhes originais (para fixar, copiar para PREMIOS no calendário).`, 'info');
+  if (!premiosCampo.length && premios.length) issue('premios-dos-detalhes', `Sem campo PREMIOS: ${premios.length} linha(s) de prémios tiradas dos detalhes originais (para fixar, copiar para PREMIOS no calendário).`, 'info', 'PREMIOS');
 
   // Data em que o evento foi criado no calendário (só o dia), para a etiqueta «Novo» no site.
   const cr = String(raw.created || '').match(/^(\d{4})-?(\d{2})-?(\d{2})/);
@@ -359,7 +379,7 @@ export function normalizeEvent(raw) {
     // DIAS: «Dia N: texto» e, por baixo, linhas de lista («- 10h Torneio - 50 €»); a lista é mantida como «- ».
     dias: (fields.dias || []).map(l => l.trim()).filter(Boolean).map(l => (/^[-•*]\s*\S/.test(l) ? '- ' + l.replace(/^[-•*]\s*/, '') : l)),
     premiosDosDetalhes: !premiosCampo.length && premios.length > 0,
-    notas: list('notas').concat(loose),
+    notas: list('notas'), // só o que está explicitamente no campo NOTAS
     detalhesOriginais: detalhes,
     rever,
     hidden,

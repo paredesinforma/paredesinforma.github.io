@@ -945,7 +945,7 @@ const LEAGUES = {
     { label: 'Final', one: 'Final', is: e => /\bfinal\b/i.test(e.title) || /^final$/i.test(e.fase || ''), last: true }] },
   rtn: { short: 'RTN', name: 'Road to Nationals Premodern', match: e => e.typeKey === 'road to nationals' || premodernNacional(e), phases: [
     { label: 'Etapas', one: 'Etapa', is: () => true },
-    { label: 'Campeonato Nacional', one: 'Nacional', is: premodernNacional, last: true }] },
+    { label: 'Campeonato Nacional', one: 'Nacional', is: premodernNacional, last: true }], note: 'O vencedor de cada etapa ganha a inscrição no Nacional e, com 16 ou mais jogadores, 1 bye.' },
 };
 const leagueSlug = e => Object.keys(LEAGUES).find(k => LEAGUES[k].match(e)) || null;
 const leaguePhase = (lg, e) => [...lg.phases].reverse().find(p => p.is(e)) || lg.phases[0];

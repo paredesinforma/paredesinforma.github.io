@@ -920,8 +920,8 @@ test('24. atalhos por tipo, subscrição do calendário, «daqui a N», bandeira
     // Subscrição.
     await page.eval(`document.getElementById('subscribe').click()`);
     const feeds = await page.eval(`[...document.querySelectorAll('.feed')].map(f => ({ title: f.querySelector('h3').textContent, links: [...f.querySelectorAll('a')].map(a => a.getAttribute('href')), copy: f.querySelector('.feed-copy').dataset.url }))`);
-    assert.deepEqual(feeds.map(f => f.title), ['Todos os torneios', 'Só RCQs', 'Só internacionais', 'Só LPP', 'Só LLL', 'Só RTN']);
-    for (const [i, file] of ['calendar.ics', 'calendar-rcq.ics', 'calendar-internacional.ics', 'calendar-lpp.ics', 'calendar-lll.ics', 'calendar-rtn.ics'].entries()) {
+    assert.deepEqual(feeds.map(f => f.title), ['Todos os torneios', 'Só RCQs', 'Só internacionais', 'Só LPP', 'Só LLL', 'Só RTN', 'Só cEDH']);
+    for (const [i, file] of ['calendar.ics', 'calendar-rcq.ics', 'calendar-internacional.ics', 'calendar-lpp.ics', 'calendar-lll.ics', 'calendar-rtn.ics', 'calendar-cedh.ics'].entries()) {
       assert.ok(feeds[i].links[0].startsWith('webcal://') && feeds[i].links[0].endsWith('/' + file), feeds[i].links[0]);
       const g = new URL(feeds[i].links[1]);
       assert.equal(g.hostname, 'calendar.google.com'); assert.equal(g.searchParams.get('cid'), feeds[i].links[0]);
@@ -1693,7 +1693,7 @@ test('17. vista RCQ: «Subscrever RCQ» abre só o calendário dos RCQ, com aces
   assert.deepEqual(await page.eval(`[...document.querySelectorAll('.feed h3')].map(h => h.textContent)`), ['Só RCQs']);
   assert.match(await page.eval(`document.querySelector('.feed-actions a').href`), /^webcal:.*calendar-rcq\.ics$/);
   await page.eval(`document.getElementById('feeds-more').click()`);
-  assert.equal(await page.eval(`document.querySelectorAll('.feed').length`), 6);
+  assert.equal(await page.eval(`document.querySelectorAll('.feed').length`), 7);
   assert.equal(await page.eval(`document.getElementById('feeds-more')`), null);
   assert.equal(await page.eval(`document.getElementById('detail-dialog').open`), true);
   assert.deepEqual(page.errors, []);
@@ -1844,6 +1844,31 @@ test('21. ligas LLL (Legacy) e RTN (Premodern): páginas próprias com as suas f
   assert.equal(await page.eval(`document.querySelector('.qualify-link[href="#liga-rtn"]')?.textContent`), 'Ver a liga ›');
   await page.eval(`document.getElementById('detail-dialog').close(); openDetails('qf')`);
   assert.equal(await page.eval(`document.querySelector('.qualify-link[href="#liga-lll"]')?.textContent`), 'Ver a liga ›');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('21b. cEDH PT Nationals: época nova com a final da época anterior à parte', { skip }, async () => {
+  const page = await open({ width: 390, height: 900 });
+  await page.eval(`(() => { STORE_INFO.clear();
+    const ev = (id, title, d, loja, localidade, extra = {}) => ({ id, title, loja, localidade, scope: 'portugal', typeKey: 'cedh', tipo: 'cEDH', formato: 'cEDH', dateStart: d, dateEnd: d, allDay: true, ...extra });
+    window.__cedh = [
+      ev('a', 'cEDH European Championship Invitational - Loja A', '2026-10-03', 'Loja A', 'Barreiro'),
+      ev('p', 'Power 9 Quest - Loja B', '2026-11-21', 'Loja B', 'Lisboa'),
+      ev('f6', 'Final Nacional cEDH PT - Loja B', '2027-01-30', 'Loja B', 'Lisboa', { fase: 'Final' }),
+      ev('i1', 'cEDH Invitational - Loja A', '2027-02-06', 'Loja A', 'Barreiro'),
+      ev('i2', 'cEDH Invitational - Loja C', '2027-10-02', 'Loja C', 'Coimbra'),
+    ]; events = window.__cedh; today = '2026-12-24'; renderEvents(); location.hash = '#liga-cedh'; })()`);
+  await page.waitFor(`document.querySelector('#league h1')?.textContent === 'cEDH PT Nationals'`);
+  const phases = () => page.eval(`[...document.querySelectorAll('.lg-ph b')].map(b => b.textContent)`);
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll('.lg-season')].map(x => [x.querySelector('h2').textContent, ...[...x.querySelectorAll('.lg-ph b')].map(b => b.textContent), x.querySelectorAll('.lg-row').length])`),
+    [['Época 2026', 'Invitationals', 'Final Nacional', 2], ['Época 2027', 'Invitationals', 2]]);
+  assert.match(await page.eval(`document.querySelector('.store-stats').textContent`), /^2 torneios em 2027/);
+  assert.equal(await page.eval(`document.querySelectorAll('#league .lg-row').length`), 4); // o Power 9 Quest não é do circuito
+  // Depois da final de 2026: só a época de 2027, com a sua final (em janeiro de 2028).
+  await page.eval(`today = '2027-02-01'; events = [...window.__cedh, { ...window.__cedh[2], id: 'f7', dateStart: '2028-01-29', dateEnd: '2028-01-29' }]; renderLeague('cedh')`);
+  assert.deepEqual(await phases(), ['Invitationals', 'Final Nacional']);
+  assert.equal(await page.eval(`document.querySelectorAll('.lg-season').length`), 0);
   assert.deepEqual(page.errors, []);
   await page.close();
 });

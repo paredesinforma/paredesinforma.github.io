@@ -703,6 +703,7 @@ body:has(.toolbar.filters-open) .install-toast,body:has(dialog[open]) .install-t
 .lg-note{margin:14px 0 0;font-size:13px;color:var(--muted)}
 @media(max-width:760px){.lg-phases{grid-template-columns:1fr;gap:16px}}
 /* Lista própria das ligas */
+.lg-season{margin-top:28px}.lg-season+.lg-season{margin-top:44px;padding-top:28px;border-top:1px solid var(--line)}.lg-season h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em}.lg-season .lg-phases{margin-top:16px}
 .lg-month{margin-top:22px}
 .lg-month-title{margin:0 0 8px;font-size:22px;font-weight:800;letter-spacing:-.03em}.lg-month-title span{margin-left:8px;font-size:15px;font-weight:500;color:var(--muted)}
 .lg-list{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
